@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+from collections import Counter
 import scipy.io as sio
 import pandas as pd
 import argparse
@@ -44,6 +45,17 @@ if __name__ == "__main__":
     genes_of_interest = genes_of_interest.iloc[
         :, 0
     ].tolist()  # Same as above, but this assumes there IS a header line
+    genes_of_interest = [g.lower() for g in genes_of_interest]
+
+    ## Tracking how many duplicate genes were removed
+    initial_genes = len(genes_of_interest)
+    unique_genes = len(set(genes_of_interest))
+    number_dupes = initial_genes - unique_genes
+
+    gene_counts = Counter(genes_of_interest)
+    duplicated_genes = {gene: count for gene, count in gene_counts.items() if count > 1}
+
+    genes_of_interest = list(set(genes_of_interest))
 
     ### Finding indices of genes of interest in genes file, then selecting these from the matrix file ###
     ### We can assume these indices match because that's how 10X files are arranged  ###
@@ -66,10 +78,17 @@ if __name__ == "__main__":
 
     if not_found:
         print(
-            f"WARNING: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
+            f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
         )
         for gene in not_found:
             print(f"    - {gene}")
+
+    if number_dupes >0:
+        print(f"Warning: {number_dupes} genes were found to appear multiple times, and were removed from the final data set")
+        print(f"{unique_genes} genes remain\n")
+        print("Duplicated genes:")
+        for gene, count in sorted(duplicated_genes.items()):
+              print(f"{gene}: {count} appearances")
 
     ### Writing output files ###
     sio.mmwrite(f"{output_dir}/subset/matrix.mtx", matrix_subset)
