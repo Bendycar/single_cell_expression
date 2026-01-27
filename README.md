@@ -1,6 +1,8 @@
 Gene expression violin plot pipeline
-Made by: Ben Carr, Shorrock Lab
-2025/12/27
+
+Ben Carr, Shorrock Lab
+
+December 2025
 
 ### Quick Start ###
 If you want to just skip to the good stuff, simply create a directory with your gene list, then run a shell script based on example.sh in the scripts directory
