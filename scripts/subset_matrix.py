@@ -52,6 +52,7 @@ if __name__ == "__main__":
     unique_genes = len(set(genes_of_interest))
     number_dupes = initial_genes - unique_genes
 
+    ## Getting breakdown of how many duplications for each duplicate gene
     gene_counts = Counter(genes_of_interest)
     duplicated_genes = {gene: count for gene, count in gene_counts.items() if count > 1}
 
@@ -60,19 +61,16 @@ if __name__ == "__main__":
     ### Finding indices of genes of interest in genes file, then selecting these from the matrix file ###
     ### We can assume these indices match because that's how 10X files are arranged  ###
     gene_indices = []
-    found_genes = []
     not_found = []
 
     gene_set = {
         g.lower(): i for i, g in enumerate(genes)
     }  # All genes are made lowercase to ensure case insensitive search
-    for gene_interest in genes_of_interest:
-        gene_lower = gene_interest.lower()
-        if gene_lower in gene_set:
-            gene_indices.append(gene_set[gene_lower])
-            found_genes.append(gene_interest)
+    for gene in genes_of_interest:
+        if gene in gene_set:
+            gene_indices.append(gene_set[gene])
         else:
-            not_found.append(gene_interest)
+            not_found.append(gene)
 
     matrix_subset = matrix[gene_indices, :]
 
@@ -80,18 +78,30 @@ if __name__ == "__main__":
         print(
             f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
         )
-        for gene in not_found:
-            print(f"    - {gene}")
 
-    if number_dupes >0:
-        print(f"Warning: {number_dupes} genes were found to appear multiple times, and were removed from the final data set")
-        print(f"{unique_genes} genes remain\n")
-        print("Duplicated genes:")
-        for gene, count in sorted(duplicated_genes.items()):
-              print(f"{gene}: {count} appearances")
+    if number_dupes > 0:
+        print(
+            f"Warning: {number_dupes} genes were found to appear multiple times, and were removed from the final data set"
+        )
+        print(f"{len(gene_indices)} genes remain\n")
+        print("See output report for detailed breakdown")
 
     ### Writing output files ###
     sio.mmwrite(f"{output_dir}/subset/matrix.mtx", matrix_subset)
     pd.DataFrame({"gene": [genes[i] for i in gene_indices]}).to_csv(
         f"{output_dir}/subset/genes.tsv", index=False, header=False
     )
+
+    with open("output_report.txt", "w") as fh:
+        fh.write(f"Number of genes in initial list: {initial_genes}\n")
+        fh.write(f"Number of duplicated genes removed: {number_dupes}\n")
+        fh.write(f"Number of genes not found in single cell atlas: {len(not_found)}\n")
+        fh.write(f"Total genes used for analysis: {len(gene_indices)}\n")
+        fh.write("\n")
+        fh.write("Duplicated genes:\n")
+        for gene, count in sorted(duplicated_genes.items()):
+            fh.write(f"{gene}: {count} appearances\n")
+        fh.write("\n")
+        fh.write(f"Genes not found in single cell database:\n")
+        for gene in not_found:
+            fh.write(f"    - {gene}\n")
