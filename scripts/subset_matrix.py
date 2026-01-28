@@ -5,6 +5,21 @@ import pandas as pd
 import argparse
 
 
+def write_output_report(initial_genes, number_dupes, not_found, gene_indices, duplicated_genes, output_file = "output_report.txt"):
+    with open(output_file, "w") as fh:
+        fh.write(f"Number of genes in initial list: {initial_genes}\n")
+        fh.write(f"Number of duplicated genes removed: {number_dupes}\n")
+        fh.write(f"Number of genes not found in single cell atlas: {len(not_found)}\n")
+        fh.write(f"Total genes used for analysis: {len(gene_indices)}\n")
+        fh.write("\n")
+        fh.write("Duplicated genes:\n")
+        for gene, count in sorted(duplicated_genes.items()):
+            fh.write(f"{gene}: {count} appearances\n")
+        fh.write("\n")
+        fh.write(f"Genes not found in single cell database:\n")
+        for gene in not_found:
+            fh.write(f"    - {gene}\n")
+
 def get_args():
     parser = argparse.ArgumentParser(description="")
     parser.add_argument(
@@ -92,16 +107,4 @@ if __name__ == "__main__":
         f"{output_dir}/subset/genes.tsv", index=False, header=False
     )
 
-    with open("output_report.txt", "w") as fh:
-        fh.write(f"Number of genes in initial list: {initial_genes}\n")
-        fh.write(f"Number of duplicated genes removed: {number_dupes}\n")
-        fh.write(f"Number of genes not found in single cell atlas: {len(not_found)}\n")
-        fh.write(f"Total genes used for analysis: {len(gene_indices)}\n")
-        fh.write("\n")
-        fh.write("Duplicated genes:\n")
-        for gene, count in sorted(duplicated_genes.items()):
-            fh.write(f"{gene}: {count} appearances\n")
-        fh.write("\n")
-        fh.write(f"Genes not found in single cell database:\n")
-        for gene in not_found:
-            fh.write(f"    - {gene}\n")
+    write_output_report(initial_genes, number_dupes, not_found, gene_indices, duplicated_genes, output_file = "output_report.txt")
