@@ -14,9 +14,9 @@ This is a pipeline for producing violin plots depicting the average expression a
 All single cell data is taken from Kozareva et al., 2021: "A transcriptomic atlas of mouse cerebellar cortex comprehensively defines cell types"
 
 The main input for this pipeline is a list of genes of interest. This may be the result of a bulk RNA-seq experiment investigating differntial expression, alternative splicing, or any
-other analysis that yields a list of genes. This should be stored as a csv with the list of genes in the first column, with no header.
+other analysis that yields a list of genes. This should be stored as a csv with the list of genes in the first column.
 
-The single cell data for the mouse cerebellum is provided here. Other datasets may be used, provided that they are downloaded and organized in th same manner as described below.
+The single cell data for the mouse cerebellum is provided here. Other datasets may be used, provided that they are downloaded and organized in the same manner as described below.
 
 ### DATA ###
 
@@ -60,7 +60,7 @@ After running, there should be a directory titled "subset" that contains the cer
 The final result is violin_plots.html, which contains an interactively plotly figure that can be opened in any web browser, then saved with plotly's interactive GUI.
 This pipeline also exports a pdf version of the same plot. However, the dimensions of this version are slightly different, and in my opinion worse.
 I tried a few ways to fix this, but the simplest thing to do is just open the html file and use your web browser's print to pdf feature.
-This should produce a full resolution, high quality pdf that is more aesthetically pleasing than the pdf version automatically saved bu the pipeline.
+This should produce a full resolution, high quality pdf that is more aesthetically pleasing than the pdf version automatically saved by the pipeline (in my opinion)
 
 ### TROUBLESHOOTING ###
 
