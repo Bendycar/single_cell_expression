@@ -49,10 +49,14 @@ def subset_matrix(genes, matrix, genes_of_interest):
     return gene_indices, not_found, matrix_subset
 
 def load_inputs(data_dir, genes_of_interest):
-    matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # compressed sparse row
+    matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # type: ignore
+    # The .tocsr() method is needed in order for the slicing operation later on (matrix_subset = matrix[gene_indices, :]) to work
+
     genes = pd.read_csv(f"{data_dir}/genes.tsv", header=None)[
         0
     ].tolist()  # Captures list of genes in the first column -- this will not work if the file is organized differently!
+    # This should work with no problem because the format of gene lists from a single-cell sequencing run should be standardized
+
     genes_of_interest = pd.read_csv(genes_of_interest)
     genes_of_interest = genes_of_interest.iloc[
         :, 0
