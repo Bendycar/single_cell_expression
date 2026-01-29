@@ -40,13 +40,10 @@ def print_filtering_warnings(not_found, number_dupes, gene_indices):
 
     This function should do nothing if there are no duplicate genes and no genes not found in the single-cell atlas.
     However, if either of those conditions are met, this function will print a warning to the user indicating this.
+    Worth noting that de-duplication happens before checking if genes exist in the single-cell atlas
+    Therefore the number of genes not found in single cell dataset represents the number of unique genes not found
+    This could lead to confusion if someone uploads there original, non-de-duplicated set to the single cell portal, where it might appear that more genes were not found online
     """
-    if not_found:
-        print(
-            f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
-        )
-        print("See output report for list of genes removed from list for analysis")
-
     if number_dupes > 0:
         print(
             f"Warning: {number_dupes} genes were found to appear multiple times, and were removed from the final data set"
@@ -54,13 +51,19 @@ def print_filtering_warnings(not_found, number_dupes, gene_indices):
         print(f"{len(gene_indices)} genes remain\n")
         print("See output report for detailed breakdown")
 
+    if not_found:
+        print(
+            f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
+        )
+        print("See output report for list of genes removed from list for analysis")
+
 
 def subset_matrix(genes, matrix, genes_of_interest):
     """
     Input:
-        - genes: List, of genes in entire single-cell dataset. Comes from load_inputs() function.
-        - matrix: Expression matrix from single-cell dataset. Comes from load_inputs() function.
-        - genes_of_interest: List, of genes for analysis. Comes from load_inputs() function. Should be raw input to begin with, then is deduplicated within this function.
+        - genes: List, of genes in entire single-cell dataset. Comes from load_single_cell() function.
+        - matrix: Expression matrix from single-cell dataset. Comes from load_single_cell() function.
+        - genes_of_interest: List, of genes for analysis. Comes from load_single_cell() function. Should be raw input to begin with, then is deduplicated within this function.
 
     Output:
         - gene_indices: List, of indices in the genes list where our genes of interest are found. Note that this contains only genes passing the de-duplication filter and are found in the single-cell dataset
@@ -69,7 +72,7 @@ def subset_matrix(genes, matrix, genes_of_interest):
 
     This function is the main purpose of this script.
     The single-cell expression matrix is a massive dataframe where rows are genes and columns are single cells.
-    Crucially, genes are listed in the same order in this matrix as in genes.tsv. 
+    Crucially, genes are listed in the same order in this matrix as in genes.tsv.
     Therefore, it is possible to search through genes.tsv for our genes of interest, and extract just a list of indices corresponding to these genes.
     When we slice the matrix to contain only these rows, this leaves us with an expression matrix containing only our genes of interest.
     This subsetted expression matrix is used as input for the plot_violins.R script later.
@@ -92,10 +95,51 @@ def subset_matrix(genes, matrix, genes_of_interest):
     return gene_indices, not_found, matrix_subset
 
 
-def load_inputs(data_dir, genes_of_interest, output_dir):
+def load_genes_of_interest(genes_of_interest_path, output_dir):
     """
     Input:
-        - data_dir: Str, directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script. Command line argument.
+        - genes_of_interest: Str, file path to genes of interest csv. Must have genes in the first column, with a header. Command line argument. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv
+        - output_dir: Str, path to output directory. Used to output genes of interest for validation.
+
+    Output:
+        - genes_of_interest: List, all genes we are interested in subsetting that were provided in the input csv
+
+    This function loads our genes of interest, and writes a file containing just this list for validation.
+    """
+
+    extension = genes_of_interest_path.split(".")[-1].lower()
+    if extension in ["xlsx", "xls", "xlsm", "xlsb"]:
+        genes_of_interest = pd.read_excel(genes_of_interest_path)
+        genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
+    elif extension == "txt":
+        with open(genes_of_interest_path, "r") as fh:
+            lines = [line.strip() for line in fh if line.strip()]
+            genes_of_interest = lines[1:]  # Skipping the header line, the read_csv function does this automatically for the other file types
+    elif extension == "tsv":
+        genes_of_interest = pd.read_csv(genes_of_interest_path, sep="\t")
+        genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
+    elif extension == "csv":  # Assuming csv if not any of the above
+        genes_of_interest = pd.read_csv(genes_of_interest_path)
+        genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
+    else:
+        raise Exception("Input file must have one of the following extensions: xlsx, xls, xlsm, xlsb, txt, tsv, csv")
+
+    output_file = f"{output_dir}/initial_input.csv"
+    with open(output_file, "w") as fh:
+        for gene in genes_of_interest:
+            fh.write(f"{gene}\n")
+
+    genes_of_interest = [gene.lower() for gene in genes_of_interest] # Making all lowercase for purposes of matching against single cell dataset
+    # Could maybe do this later? People would probably prefer output information to be in the case they submit
+    # TODO: Or just create a lowercase copy for matching and report the upper case genes in the output report
+
+    return genes_of_interest
+
+
+def load_single_cell(data_dir):
+    """
+    Input:
+        - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script. Command line argument.
         - genes_of_interest: Str, file path to genes of interest csv. Must be formatted to have genes in the first column, assuming with a header. Command line argument. TODO: Allow for different filetypes
         - output_dir: Str, path to output directory. Used to output genes of interest for validation.
 
@@ -104,7 +148,7 @@ def load_inputs(data_dir, genes_of_interest, output_dir):
         - genes: List, all genes included in single-cell study
         - genes_of_interest: List, all genes we are interested in subsetting
 
-    This function opens the single-cell data directory to load the expression matrix and list of genes. It also loads our genes of interest, and writes a file containing just this list for validation.
+    This function opens the single-cell data directory to load the expression matrix and list of genes
     """
 
     matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # type: ignore
@@ -112,19 +156,10 @@ def load_inputs(data_dir, genes_of_interest, output_dir):
 
     genes = pd.read_csv(f"{data_dir}/genes.tsv", header=None)[
         0
-    ].tolist()  # Captures list of genes in the first column -- this will not work if the file is organized differently!
+    ].tolist()  # Captures list of genes in the first column
     # This should work with no problem because the format of gene lists from a single-cell sequencing run should be standardized
-
-    genes_of_interest = pd.read_csv(genes_of_interest)
-    genes_of_interest = genes_of_interest.iloc[
-        :, 0
-    ].tolist()  # Same as above, but this assumes there IS a header line
-
-    genes_of_interest.to_csv(
-        f"{output_dir}/initial_input.csv", index=False, header=False
-    )  # Writing initial gene list to a file so people can view what is being used to make sure it matches up with what they expect
-    genes_of_interest = [g.lower() for g in genes_of_interest]
-    return matrix, genes, genes_of_interest
+    # TODO: Add a note in the troubleshooting section of README that they will need to reorganize the genes.tsv file if this assumption is violated (maybe Ensembl IDs in 1st column, genes in 2nd?)
+    return matrix, genes
 
 
 def write_output_report(
@@ -141,10 +176,13 @@ def write_output_report(
         - number_dupes: Int, number of duplicate genes removed. Note this is NOT the number of genes with duplicates. I.e if Gene A has 2 copies and gene B has 3 copies, number_dupes will be 3.
         - not_found: Int, number of genes not found in single-cell atlas
         - gene_indices: List, positions of genes of interest in single-cell genes.tsv. Only used to count the number of genes passing all filters.
-        - duplicated_genes: Dict, genes with duplication events and their counts. Length of this dictionary would give you the number of genes that are duplicated, if this is desired. 
+        - duplicated_genes: Dict, genes with duplication events and their counts. Length of this dictionary would give you the number of genes that are duplicated, if this is desired.
         - output_file: Str, what the output report will be written to
     Output:
         Writes file with the above information
+
+    This function gives an output report breaking down how many genes were left for analysis after de-duplication and checking against the single-cell gene list
+    This information should probably (definitely?) be included while publishing figures
     """
     with open(output_file, "w") as fh:
         fh.write(f"Number of genes in initial list: {initial_genes}\n")
@@ -182,14 +220,14 @@ def get_args():
     parser.add_argument(
         "-d",
         "--data_dir",
-        help="Directory containing files matrix.mtx, genes.tsv, and barcodes.csv -- standard 10X sequencing output",
+        help="Directory containing files matrix.mtx, genes.tsv, metadata.tsv, and barcodes.csv -- standard 10X sequencing output",
         type=str,
         required=True,
     )
     parser.add_argument(
         "-g",
         "--genes_of_interest",
-        help="Csv file containing genes of interest in the first column",
+        help="File containing genes of interest in the first column. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv",
         type=str,
         required=True,
     )
@@ -206,15 +244,12 @@ def get_args():
 if __name__ == "__main__":
     args = get_args()
     data_dir = args.data_dir
-    genes_of_interest = args.genes_of_interest
+    genes_of_interest_path = args.genes_of_interest
     output_dir = args.output_dir
 
     # Step 1: Load 10X data matrix and gene list from data_dir, and list of genes of interest from provided csv
-    matrix, genes, genes_of_interest = load_inputs(
-        data_dir, genes_of_interest, output_dir
-    )
-
-    # TODO: Add better way to validate or otherwise make inputting the gene list easier
+    matrix, genes = load_single_cell(data_dir)
+    genes_of_interest = load_genes_of_interest(genes_of_interest_path, output_dir) # Accepts output_dir because this function writes a copy of the input gene list for validation
 
     # Step 2: Count duplicate genes in input file to report in output_report.txt
     # Note: Duplicate genes are not actually removed in ths step -- that happens within the subset_matrix function
