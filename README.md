@@ -1,24 +1,55 @@
 Gene expression violin plot pipeline
-
 Ben Carr, Shorrock Lab
-
 December 2025
 
-### Quick Start ###
-If you want to just skip to the good stuff, simply create a directory with your gene list, then run a shell script based on example.sh in the scripts directory
-You should be able to keep the first two lines the same, and just provide the path to your gene list csv as the final argument
 
-### BACKGROUND ###
+### Getting Started ###
+You will need conda / mamba installed. 
+Create and activate the conda environment for this pipeline:
+
+'''
+conda env create -f env.yaml
+conda activate single_cell_expression
+'''
+
+### Usage ###
+
+Run pipeline.sh with the following arguments:
+
+```
+$pipeline.sh $OUTPUT_DIR $DATA_DIR $GENES_OF_INTEREST
+```
+
+The genes of interest file must meet the following requirements:
+    - File type: xlsx, xls, xlsm, xlsb, txt, tsv, csv
+    - Must contain one gene per row
+    - MUST contain a header row (if it does not, the first gene on your list will be removed)
+
+Refer to example_input.csv for a file that would work well with this pipeline.
+Note that all data besides the first column is removed by the pipeline.
+Refer to example.sh for a fully functional and easy to modifiy example script.
+
+The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
+After running, there should be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
+The final result is violin_plots.html, which contains an interactively plotly figure that can be opened in any web browser, then saved with plotly's interactive GUI.
+This pipeline also exports a pdf version of the same plot. However, the dimensions of this version are slightly different, and in my opinion looks worse.
+I tried a few ways to fix this, but the simplest thing to do is just open the html file and use your web browser's print to pdf feature.
+This should produce a full resolution, high quality pdf that is more aesthetically pleasing than the pdf version automatically saved by the pipeline
+
+### Background ###
 
 This is a pipeline for producing violin plots depicting the average expression across a provided set of genes per cell type.
-All single cell data is taken from Kozareva et al., 2021: "A transcriptomic atlas of mouse cerebellar cortex comprehensively defines cell types"
+This is essentially a re-creation of a feature available on the Broad Institue's Single Cell Portal, but that website limits the input list to 50 genes to conserve processing power.
+This pipeline allows larger gene list inputs, and its programmatic nature will allow for integration into larger automated workflows, rather than requiring manual input online. 
 
-The main input for this pipeline is a list of genes of interest. This may be the result of a bulk RNA-seq experiment investigating differntial expression, alternative splicing, or any
+The main input for this pipeline is a list of genes of interest.
+This may be the result of a bulk RNA-seq experiment investigating differntial expression, alternative splicing, or any
 other analysis that yields a list of genes. This should be stored as a csv with the list of genes in the first column.
 
-The single cell data for the mouse cerebellum is provided here. Other datasets may be used, provided that they are downloaded and organized in the same manner as described below.
+This directory comes with single cell data from Kozareva et al., 2021: "A transcriptomic atlas of mouse cerebellar cortex comprehensively defines cell types"
+Other datasets may be used, provided that they are downloaded and organized in the same manner as described below.
 
-### DATA ###
+### Data ###
 
 All single cell files were downloaded from the following link:
 
@@ -35,35 +66,17 @@ The following raw data files were selected:
 
 These files represent the raw counts of all genes from a 10X single cell sequencing run. 
 They are loaded by the plot_violins.R script using the Read10X function from the Seurat package, which necessitated renaming the files to be recognized by this function.
-If using your own single cell dataset, they will need to be renamed in the same manner.
+If using your own single cell dataset, they will need to be renamed in the same manner. 
+You can download any single cell data set from the Broad Institue's single-cell portal (making an account is required), or use the results of your own sequencing experiment.
+In any case, you will need a data directory will the 4 files as named aboved
 
-### USAGE ###
+### Troubleshooting ###
 
-Run pipeline.sh with the following arguments:
+The most likely cause of error is the input files not being formatted correctly.
+Please ensure the following conditions are met:
+    - Your gene list follows the formatting requirements outlined above
+    - Your single-cell dataset holds gene IDs in the first column of genes.tsv
+    - No data were corrupted while downloading single-cell dataset (check logs for download script)
+    - All file paths are correct in your script
 
-```
-$pipeline.sh $OUTPUT_DIR $DATA_DIR $GENES_OF_INTEREST
-```
-
-An example of a recent run is below (also here in ./scripts/example.sh):
-
-```
-/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/pipeline.sh . \
-/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/cerebellum \
-./all_SE_events.csv
-```
-
-In this case, I was already in a results folder within my personal directory, so simply used "." for the output directory and called the script with an absolute path.
-For most runs, you should be able to keep the top two lines identical and only change the last argument (the path to your gene list).
-The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
-After running, there should be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
-The final result is violin_plots.html, which contains an interactively plotly figure that can be opened in any web browser, then saved with plotly's interactive GUI.
-This pipeline also exports a pdf version of the same plot. However, the dimensions of this version are slightly different, and in my opinion worse.
-I tried a few ways to fix this, but the simplest thing to do is just open the html file and use your web browser's print to pdf feature.
-This should produce a full resolution, high quality pdf that is more aesthetically pleasing than the pdf version automatically saved by the pipeline (in my opinion)
-
-### TROUBLESHOOTING ###
-
-It is possible that an unusual or non-standard gene name will cause issues due to not being included in the single-cell cerebellum dataset. 
-Although I have never encountered this, it seems possible if genes are formatted improperly, such as including spaces in a gene name.
-If you encounter any issues that you cannot resolve yourself, please feel free to email me: bdcarr@albany.edu
+If you encounter any issues that you cannot resolve yourself, please feel free to email me at bdcarr@albany.edu

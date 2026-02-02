@@ -53,7 +53,7 @@ def print_filtering_warnings(not_found, number_dupes, gene_indices):
 
     if not_found:
         print(
-            f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset:"
+            f"Warning: {len(not_found)} genes from gene list provided were not found in the single cell dataset"
         )
         print("See output report for list of genes removed from list for analysis")
 
@@ -129,7 +129,7 @@ def load_genes_of_interest(genes_of_interest_path, output_dir):
         for gene in genes_of_interest:
             fh.write(f"{gene}\n")
 
-    genes_of_interest = [gene.lower() for gene in genes_of_interest] # Making all lowercase for purposes of matching against single cell dataset
+    genes_of_interest = [str(gene).lower().strip().strip("\"\'") for gene in genes_of_interest] # Making all lowercase for purposes of matching against single cell dataset, removing quotes and spaces
     # Could maybe do this later? People would probably prefer output information to be in the case they submit
     # TODO: Or just create a lowercase copy for matching and report the upper case genes in the output report
 
