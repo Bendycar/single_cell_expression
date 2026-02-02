@@ -26,11 +26,11 @@ The genes of interest file must meet the following requirements:
     - Must contain one gene per row
     - MUST contain a header row (if it does not, the first gene on your list will be removed)
 
-Refer to example_input.csv for a file that would work well with this pipeline.
+Refer to scripts/example_input.csv for a file that would work well with this pipeline.
 
 Note that all data besides the first column is removed by the pipeline.
 
-Refer to example.sh for a fully functional and easy to modifiy example script. 
+Refer to scripts/example.sh for a fully functional and easy to modifiy example script. 
 If all you need is a quick plot generation using the mouse cerebellum dataset, simply copy this script into your output directory and edit the final line to contain the file path to your gene of interest csv
 
 The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
