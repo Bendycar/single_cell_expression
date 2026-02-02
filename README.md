@@ -30,7 +30,8 @@ Refer to example_input.csv for a file that would work well with this pipeline.
 
 Note that all data besides the first column is removed by the pipeline.
 
-Refer to example.sh for a fully functional and easy to modifiy example script.
+Refer to example.sh for a fully functional and easy to modifiy example script. 
+If all you need is a quick plot generation using the mouse cerebellum dataset, simply copy this script into your output directory and edit the final line to contain the file path to your gene of interest csv
 
 The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
 After running, there should be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
