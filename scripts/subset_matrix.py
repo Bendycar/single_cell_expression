@@ -118,7 +118,7 @@ def load_genes_of_interest(genes_of_interest_path, output_dir):
     elif extension == "tsv":
         genes_of_interest = pd.read_csv(genes_of_interest_path, sep="\t")
         genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
-    elif extension == "csv":  # Assuming csv if not any of the above
+    elif extension == "csv":  
         genes_of_interest = pd.read_csv(genes_of_interest_path)
         genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
     else:
@@ -158,7 +158,7 @@ def load_single_cell(data_dir):
         0
     ].tolist()  # Captures list of genes in the first column
     # This should work with no problem because the format of gene lists from a single-cell sequencing run should be standardized
-    # TODO: Add a note in the troubleshooting section of README that they will need to reorganize the genes.tsv file if this assumption is violated (maybe Ensembl IDs in 1st column, genes in 2nd?)
+    # TODO: Add a note in the troubleshooting section of README that they will need to reorganize the genes.tsv file if this assumption is violated (common case might be Ensembl IDs in 1st column, genes in 2nd)
     return matrix, genes
 
 
