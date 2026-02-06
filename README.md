@@ -23,7 +23,7 @@ $pipeline.sh $OUTPUT_DIR $DATA_DIR $GENES_OF_INTEREST
 The genes of interest file must meet the following requirements:
 
     - File type: xlsx, xls, xlsm, xlsb, txt, tsv, csv
-    - Must contain one gene per row
+    - Must contain one gene NAME (not Ensembl ID) per row
     - MUST contain a header row (if it does not, the first gene on your list will be removed)
 
 Refer to scripts/example_input.csv for a file that would work well with this pipeline.
@@ -86,4 +86,6 @@ Please ensure the following conditions are met:
     - No data were corrupted while downloading single-cell dataset (check download logs)
     - All file paths are correct in your script
 
+I've never encountered this, but the most likely problem is probably having a gene list with Ensembl IDs in the 1st column and Gene names in the second.
+This pipeline will not work unless you have Gene names (i.e "MBNL") in the first column!
 If you encounter any issues that you cannot resolve yourself, please feel free to email me at bdcarr@albany.edu
