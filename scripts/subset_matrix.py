@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 from collections import Counter
 import scipy.io as sio
+import scanpy as sc
 import pandas as pd
 import argparse
 
@@ -136,23 +137,28 @@ def load_genes_of_interest(genes_of_interest_path, output_dir):
     return genes_of_interest
 
 
-def load_single_cell(data_dir):
+def load_single_cell(data_dir: str, normalize = False):
     """
     Input:
-        - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script. Command line argument.
-        - genes_of_interest: Str, file path to genes of interest csv. Must be formatted to have genes in the first column, assuming with a header. Command line argument. TODO: Allow for different filetypes
-        - output_dir: Str, path to output directory. Used to output genes of interest for validation.
+        - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script. 
+        - normalize: Bool, default to false. If true, performs library size and natural log normalization on raw counts matrix.
 
     Output:
         - matrix: Single-cell expression matrix, used as input for subset
         - genes: List, all genes included in single-cell study
-        - genes_of_interest: List, all genes we are interested in subsetting
 
     This function opens the single-cell data directory to load the expression matrix and list of genes
     """
 
     matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # type: ignore
     # The .tocsr() method is needed in order for the slicing operation later on in the subset_matrix function (matrix_subset = matrix[gene_indices, :]) to work
+
+    if normalize: # Ln(Normalized Counts + 1)
+        anndata_temp = sc.AnnData(X = matrix.T) # Need to transpose .mtx file to be in the scanpy format (observations x genes)
+        sc.pp.normalize_total(anndata_temp) # Leaving target_sum as None, which defaults to the median for all cells before normalization
+        sc.pp.log1p(anndata_temp)
+        matrix = anndata_temp.X.T.tocsr() # Transpose back to 10X format (genes x observations), also need csr again
+
 
     genes = pd.read_csv(f"{data_dir}/genes.tsv", header=None)[
         0
@@ -238,6 +244,13 @@ def get_args():
         type=str,
         required=True,
     )
+    parser.add_argument(
+        "-n",
+        "--normalize",
+        help="Option bool flag -- if true, performs natural log and library size normalization on the single cell counts matrix",
+        action = 'store_true',
+        required=False,
+    )
     return parser.parse_args()
 
 
@@ -246,9 +259,11 @@ if __name__ == "__main__":
     data_dir = args.data_dir
     genes_of_interest_path = args.genes_of_interest
     output_dir = args.output_dir
+    norm = args.normalize
 
     # Step 1: Load 10X data matrix and gene list from data_dir, and list of genes of interest from provided csv
-    matrix, genes = load_single_cell(data_dir)
+    # Accepts command line flag to normalize matrix while loading
+    matrix, genes = load_single_cell(data_dir, normalize = norm)
     genes_of_interest = load_genes_of_interest(genes_of_interest_path, output_dir) # Accepts output_dir because this function writes a copy of the input gene list for validation
 
     # Step 2: Count duplicate genes in input file to report in output_report.txt
