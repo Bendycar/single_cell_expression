@@ -23,10 +23,10 @@ $pipeline.sh $OUTPUT_DIR $DATA_DIR $GENES_OF_INTEREST
 The genes of interest file must meet the following requirements:
 
     - File type: xlsx, xls, xlsm, xlsb, txt, tsv, csv
-    - Must contain one gene per row
+    - Must contain one gene NAME (not Ensembl ID) per row
     - MUST contain a header row (if it does not, the first gene on your list will be removed)
 
-Refer to example_input.csv for a file that would work well with this pipeline.
+Refer to scripts/example_input.csv for a file that would work well with this pipeline.
 
 Note that all data besides the first column is removed by the pipeline.
 
@@ -38,6 +38,7 @@ changing the last line to point towards your gene of interest file, and calling
 $ ./example.sh
 ```
 on the command line.
+If all you need is a quick plot generation using the mouse cerebellum dataset, simply copy this script into your output directory and edit the final line to contain the file path to your gene of interest csv
 
 The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
 After running, there will be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
@@ -96,6 +97,8 @@ For some reason, I've been having some issues with launching my scripts via sbat
 I recommend just running the pipeline directly on the command line
 Will look into fixing this in the near future, hopefully.
 
+I've never encountered this, but if you've made sure of all conditions above then the most likely problem is probably having a gene list with Ensembl IDs in the 1st column and Gene names in the second.
+This pipeline will not work unless you have Gene names (i.e "MBNL") in the first column!
 If you encounter any issues that you cannot resolve yourself, please feel free to email me at bdcarr@albany.edu
 
 
