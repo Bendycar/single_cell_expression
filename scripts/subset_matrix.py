@@ -115,32 +115,38 @@ def load_genes_of_interest(genes_of_interest_path, output_dir):
     elif extension == "txt":
         with open(genes_of_interest_path, "r") as fh:
             lines = [line.strip() for line in fh if line.strip()]
-            genes_of_interest = lines[1:]  # Skipping the header line, the read_csv function does this automatically for the other file types
+            genes_of_interest = lines[
+                1:
+            ]  # Skipping the header line, the read_csv function does this automatically for the other file types
     elif extension == "tsv":
         genes_of_interest = pd.read_csv(genes_of_interest_path, sep="\t")
         genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
-    elif extension == "csv":  
+    elif extension == "csv":
         genes_of_interest = pd.read_csv(genes_of_interest_path)
         genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
     else:
-        raise Exception("Input file must have one of the following extensions: xlsx, xls, xlsm, xlsb, txt, tsv, csv")
+        raise Exception(
+            "Input file must have one of the following extensions: xlsx, xls, xlsm, xlsb, txt, tsv, csv"
+        )
 
     output_file = f"{output_dir}/initial_input.csv"
     with open(output_file, "w") as fh:
         for gene in genes_of_interest:
             fh.write(f"{gene}\n")
 
-    genes_of_interest = [str(gene).lower().strip().strip("\"\'") for gene in genes_of_interest] # Making all lowercase for purposes of matching against single cell dataset, removing quotes and spaces
+    genes_of_interest = [
+        str(gene).lower().strip().strip("\"'") for gene in genes_of_interest
+    ]  # Making all lowercase for purposes of matching against single cell dataset, removing quotes and spaces
     # Could maybe do this later? People would probably prefer output information to be in the case they submit
     # TODO: Or just create a lowercase copy for matching and report the upper case genes in the output report
 
     return genes_of_interest
 
 
-def load_single_cell(data_dir: str, normalize = False):
+def load_single_cell(data_dir: str, normalize=False):
     """
     Input:
-        - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script. 
+        - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script.
         - normalize: Bool, default to false. If true, performs library size and natural log normalization on raw counts matrix.
 
     Output:
@@ -153,12 +159,17 @@ def load_single_cell(data_dir: str, normalize = False):
     matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # type: ignore
     # The .tocsr() method is needed in order for the slicing operation later on in the subset_matrix function (matrix_subset = matrix[gene_indices, :]) to work
 
-    if normalize: # Ln(Normalized Counts + 1)
-        anndata_temp = sc.AnnData(X = matrix.T) # Need to transpose .mtx file to be in the scanpy format (observations x genes)
-        sc.pp.normalize_total(anndata_temp) # Leaving target_sum as None, which defaults to the median for all cells before normalization
+    if normalize:  # Ln(Normalized Counts + 1)
+        anndata_temp = sc.AnnData(
+            X=matrix.T
+        )  # Need to transpose .mtx file to be in the scanpy format (observations x genes)
+        sc.pp.normalize_total(
+            anndata_temp
+        )  # Leaving target_sum as None, which defaults to the median for all cells before normalization
         sc.pp.log1p(anndata_temp)
-        matrix = anndata_temp.X.T.tocsr() # Transpose back to 10X format (genes x observations), also need csr again
-
+        matrix = (
+            anndata_temp.X.T.tocsr()
+        )  # Transpose back to 10X format (genes x observations), also need csr again
 
     genes = pd.read_csv(f"{data_dir}/genes.tsv", header=None)[
         0
@@ -248,7 +259,7 @@ def get_args():
         "-n",
         "--normalize",
         help="Option bool flag -- if true, performs natural log and library size normalization on the single cell counts matrix",
-        action = 'store_true',
+        action="store_true",
         required=False,
     )
     return parser.parse_args()
@@ -263,8 +274,10 @@ if __name__ == "__main__":
 
     # Step 1: Load 10X data matrix and gene list from data_dir, and list of genes of interest from provided csv
     # Accepts command line flag to normalize matrix while loading
-    matrix, genes = load_single_cell(data_dir, normalize = norm)
-    genes_of_interest = load_genes_of_interest(genes_of_interest_path, output_dir) # Accepts output_dir because this function writes a copy of the input gene list for validation
+    matrix, genes = load_single_cell(data_dir, normalize=norm)
+    genes_of_interest = load_genes_of_interest(
+        genes_of_interest_path, output_dir
+    )  # Accepts output_dir because this function writes a copy of the input gene list for validation
 
     # Step 2: Count duplicate genes in input file to report in output_report.txt
     # Note: Duplicate genes are not actually removed in ths step -- that happens within the subset_matrix function
