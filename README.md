@@ -31,9 +31,16 @@ Refer to example_input.csv for a file that would work well with this pipeline.
 Note that all data besides the first column is removed by the pipeline.
 
 Refer to example.sh for a fully functional and easy to modifiy example script.
+If you are running this on the UAlbany HPC, you can run the whole pipeline by simply copying example.sh to your desired output directory,
+changing the last line to point towards your gene of interest file, and calling 
+
+```
+$ ./example.sh
+```
+on the command line.
 
 The full pipeline should run in about 2-5 minutes, depending on the length of the gene list.
-After running, there should be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
+After running, there will be a directory titled "subset" that contains the cerebellum single-cell data, subsetted to include only your genes of interest. 
 The final result is violin_plots.html, which contains an interactively plotly figure that can be opened in any web browser, then saved with plotly's interactive GUI.
 
 This pipeline also exports a pdf version of the same plot. However, the dimensions of this version are slightly different, and in my opinion looks worse.
@@ -85,4 +92,10 @@ Please ensure the following conditions are met:
     - No data were corrupted while downloading single-cell dataset (check download logs)
     - All file paths are correct in your script
 
+For some reason, I've been having some issues with launching my scripts via sbatch.
+I recommend just running the pipeline directly on the command line
+Will look into fixing this in the near future, hopefully.
+
 If you encounter any issues that you cannot resolve yourself, please feel free to email me at bdcarr@albany.edu
+
+

@@ -10,7 +10,7 @@ column_means <- colMeans(expression)
 metadata <- read.csv("./subset/metadata.tsv", sep = '\t')
 metadata <- metadata[-2, ] # This horribly ugly line of code just removes the second row, which is the data type of each column in a 10X metadata file
 plot_df <- data.frame(NAME = expression@Dimnames[[2]], mean_expression = column_means) # NAME was chosen to match the metadata file so the left join works nicely
-plot_df <- left_join(plot_df, (metadata %>% select(1,8)))
+plot_df <- left_join(plot_df, (metadata %>% select(NAME,cluster))) # I changed this from select(1,8) to be more stable -- single cell datasets from a difference source may have different metadata columns
 
 print("Number of genes used for analysis:")
 print(nrow(expression))
