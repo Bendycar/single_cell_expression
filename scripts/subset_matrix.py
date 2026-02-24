@@ -159,14 +159,14 @@ def load_single_cell(data_dir: str, normalize=False):
     matrix = sio.mmread(f"{data_dir}/matrix.mtx").tocsr()  # type: ignore
     # The .tocsr() method is needed in order for the slicing operation later on in the subset_matrix function (matrix_subset = matrix[gene_indices, :]) to work
 
-    if normalize:  # Ln(Normalized Counts + 1)
+    if normalize:  # Applies library size and natural log normalization
         anndata_temp = sc.AnnData(
             X=matrix.T
         )  # Need to transpose .mtx file to be in the scanpy format (observations x genes)
         sc.pp.normalize_total(
             anndata_temp
         )  # Leaving target_sum as None, which defaults to the median for all cells before normalization
-        sc.pp.log1p(anndata_temp)
+        sc.pp.log1p(anndata_temp)  # Natural log by default
         matrix = (
             anndata_temp.X.T.tocsr()
         )  # Transpose back to 10X format (genes x observations), also need csr again
