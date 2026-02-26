@@ -148,6 +148,7 @@ def load_single_cell(data_dir: str, normalize=False):
     Input:
         - data_dir: Str, path to directory containing single-cell expression data. Must include only "matrix.mtx" and "genes.tsv" for this function, and "metadata.tsv" and "barcodes.tsv" for the R script.
         - normalize: Bool, default to false. If true, performs library size and natural log normalization on raw counts matrix.
+            After discussions with Hannah, we have decided that we should not invoke this option because absolute differences in expression levels between cell types are biologically meaningful
 
     Output:
         - matrix: Single-cell expression matrix, used as input for subset
@@ -164,8 +165,9 @@ def load_single_cell(data_dir: str, normalize=False):
             X=matrix.T
         )  # Need to transpose .mtx file to be in the scanpy format (observations x genes)
         sc.pp.normalize_total(
-            anndata_temp
-        )  # Leaving target_sum as None, which defaults to the median for all cells before normalization
+            anndata_temp,
+            target_sum = 1e4
+        )  
         sc.pp.log1p(anndata_temp)  # Natural log by default
         matrix = (
             anndata_temp.X.T.tocsr()
