@@ -8,7 +8,8 @@ library(webshot)
 expression <- Read10X(data.dir = "./subset", gene.column = 1)
 column_means <- colMeans(expression)
 metadata <- read.csv("./subset/metadata.tsv", sep = '\t')
-metadata <- metadata[-2, ] # This horribly ugly line of code just removes the second row, which is the data type of each column in a 10X metadata file
+metadata <- metadata[-1, ] # This just removes the second row, which is the data type of each column in a 10X metadata file
+# Note that it is -1 even though R is 1-based because the first row (the header) has already been removed by read.csv
 plot_df <- data.frame(NAME = expression@Dimnames[[2]], mean_expression = column_means) # NAME was chosen to match the metadata file so the left join works nicely
 plot_df <- left_join(plot_df, (metadata %>% select(NAME,cluster))) # I changed this from select(1,8) to be more stable -- single cell datasets from a difference source may have different metadata columns
 
@@ -29,7 +30,7 @@ fig <- plot_ly(
   layout(
     #title = "Gene Expression",
     xaxis = list(title = "Cluster"),
-    yaxis = list(title = "Mean Expression"),
+    yaxis = list(title = "Mean Expression (log scale)", type = "log"),
     showlegend = TRUE
 ) %>%
 config(displayModeBar = FALSE)
