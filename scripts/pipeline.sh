@@ -1,29 +1,28 @@
 #!/bin/bash
 
-## CLI Options:
-# Heatmap or violin (--mode)
-# Directory or single input (can have two mutually exclusive input options which triggers the script)
-# Cleanup option: Delete expression matrix once pipeline is done. Should default to True, but in some cases we might want to keep it to inspect the input data
-# For heatmaps: Log transformation, percentage by gene transformation, raw
-#
-#Other inputs: Same as violin or heatmap pipeline.
-# all_genes: Should basically never change but I want flexiblity, can I hardcode a default path then allow the option?
-# genes_of_interest: Core input, list of genes we care about
-# output_dir: Where results go
-
 # Defaults
-ALL_GENES="/default/path/to/genes.csv"
+ALL_GENES="/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/genes.csv"
 CLEANUP=true
+TRANSFORM="raw"
 
 Help() {
-	echo "Usage: pipeline.sh --mode [heatmap|violin] --genes-of-interest FILE --output-dir DIR [options]"
+	echo "Usage: pipeline.sh --mode [heatmap|violin] --input-file FILE --output-dir DIR [options]"
+	echo "       pipeline.sh --mode [heatmap|violin] --input-dir DIR --output-dir DIR [options]"
+	echo ""
+	echo "Provide only one of --input-dir or --input-file"
+	echo "This pipeline can handle either a single input list from one experiment, or a directory containing multiple lists"
+	echo "In the case of a single list, violin plots will be produced displaying the average expression of all genes in that list"
+	echo "and the heatmap will display the expression of every gene in the list"
+	echo "In the case of multiple lists, multiple violin plot figures will be produced"
+	echo "and a single heatmap figure will be produced, where averages of each list are displayed (similar to violin plot single-list behavior)"
+
+	echo ""
 	echo "  --mode               heatmap or violin"
-	echo "  --input-dir          process all files in directory (mutually exclusive with --input-file)"
-	echo "  --input-file         process a single file (mutually exclusive with --input-dir)"
-	echo "  --genes-of-interest  list of genes to analyze"
+	echo "  --input-file         single gene list file (mutually exclusive with --input-dir)"
+	echo "  --input-dir          directory of gene list files (mutually exclusive with --input-file)"
 	echo "  --output-dir         where results go"
 	echo "  --all-genes          path to full gene list (default: $ALL_GENES)"
-	echo "  --transform          (heatmap only) log, pct, or raw"
+	echo "  --transform          (heatmap only) log, percent, or raw (default: raw)"
 	echo "  --no-cleanup         keep expression matrix after pipeline completes"
 }
 
@@ -32,7 +31,6 @@ while [[ $# -gt 0 ]]; do
 		--mode)              MODE="$2";              shift 2 ;;
 		--input-dir)         INPUT_DIR="$2";         shift 2 ;;
 		--input-file)        INPUT_FILE="$2";        shift 2 ;;
-		--genes-of-interest) GENES_OF_INTEREST="$2"; shift 2 ;;
 		--output-dir)        OUTPUT_DIR="$2";        shift 2 ;;
 		--all-genes)         ALL_GENES="$2";         shift 2 ;;
 		--transform)         TRANSFORM="$2";         shift 2 ;;
@@ -42,22 +40,41 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-# Validate
-[[ -z "$MODE" ]]              && echo "Error: --mode required" && exit 1
-[[ -z "$GENES_OF_INTEREST" ]] && echo "Error: --genes-of-interest required" && exit 1
-[[ -z "$OUTPUT_DIR" ]]        && echo "Error: --output-dir required" && exit 1
-[[ -n "$INPUT_DIR" && -n "$INPUT_FILE" ]] && echo "Error: --input-dir and --input-file are mutually exclusive" && exit 1
-[[ -z "$INPUT_DIR" && -z "$INPUT_FILE" ]] && echo "Error: one of --input-dir or --input-file required" && exit 1
+error() { Help; echo ""; echo "Error: $1"; exit 1; }
 
-# Dispatch
+# Check inputs
+[[ -z "$MODE" ]]              && error "--mode required"
+[[ -z "$OUTPUT_DIR" ]]        && error "--output-dir required"
+[[ -n "$INPUT_DIR" && -n "$INPUT_FILE" ]] && error "--input-dir and --input-file are mutually exclusive"
+[[ -z "$INPUT_DIR" && -z "$INPUT_FILE" ]] && error "one of --input-dir or --input-file required"
+
+# Launch pipeline
 if [[ "$MODE" == "violin" ]]; then
-	: # TODO
+	if [[ "$INPUT_DIR" ]]; then
+		: #Case 1: Violin single-input
+	elif [[ "$INPUT_FILE" ]]; then
+		: # Case 2: Violin multi-input
+	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
+
 elif [[ "$MODE" == "heatmap" ]]; then
-	[[ -z "$TRANSFORM" ]] && echo "Error: --transform required for heatmap mode" && exit 1
-	: # TODO
+	if [[ "$INPUT_DIR" ]]; then
+		if [[ "$TRANSFORM" == "percent" ]]; then
+			: # Case 3: Heatmap multi-input percent-transform
+		elif [[ "$TRANSFORM" == "log" ]]; then
+			: #Case 4: Heatmap multi-input log-transform
+		else
+			: #Case 5: Heatmap multi-input raw
+			
+	elif [[ "$INPUT_FILE" ]]; then
+		if [[ "$TRANSFORM" == "percent" ]]; then
+			: # Case 6: Heatmap single-input percent-transform
+		elif [[ "$TRANSFORM" == "log" ]]; then
+			: #Case 7: Heatmap single-input log-transform
+		else
+			: #Case 8: Heatmap single-input raw
+	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
 else
-	echo "Error: --mode must be 'heatmap' or 'violin'"
-	exit 1
+	error "--mode must be 'heatmap' or 'violin'"
 fi
 
 $CLEANUP && rm -f expression_matrix.csv
