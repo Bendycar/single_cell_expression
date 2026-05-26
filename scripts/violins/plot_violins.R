@@ -10,19 +10,12 @@ library(webshot)
 # Cells whose Allen subclass has no Kozareva equivalent are dropped and
 # recorded in unmapped_subclasses.csv for audit.
 
-expression <- read_csv("../../../data/violin_data/raw/cerebellum_expression_matrix.csv") # Rows are cells, columns are genes
-metadata <- read_csv("../../../data/violin_data/metadata.csv" ) # Metadata information directly from allen api -- contains many superfluous columns
-cell_labels = expression$cell_label
-
-genes <- read.csv("../data/input_genes.csv", header = FALSE) # List of genes for analysis
-genes <- tolower(genes$V1) # Extracting genes as a vector, lowercase for matching purposes
-
-colnames(expression) <- tolower(colnames(expression)) # Making everything lowercase to match the input genes
-expression <- expression[, genes] # Subset matrix to only contain columns (genes) in gene list
-cell_means <- rowMeans(expression)
+expression <- read_csv("./data/expression_matrix_raw_subset.csv") # Pre-subsetted, rows are cells, columns are genes
+metadata <- read_csv("./data/metadata.csv") # Metadata information directly from allen api -- contains many superfluous columns
 
 # Build Allen subclass -> Kozareva label lookup
-kozareva_map <- read_csv("../../../map_cells/kozareva/kozareva_vs_allen_summary.csv") %>%
+# Need to recreate this in the shared pipelines directory then change path here
+kozareva_map <- read_csv("/network/rit/lab/shorrock_lab/BCarr/allen_brain/map_cells/kozareva/kozareva_vs_allen_summary.csv") %>%
   select(allen_subclass = top_allen_subclass, kozareva_label)
 
 # Deep cerebellar nuclei subclasses don't appear in the Kozareva dataset, so
@@ -35,22 +28,28 @@ kozareva_map <- bind_rows(
   )
 )
 
-plot_df <- data.frame(cell_label = cell_labels, mean_expression = cell_means) %>%
-  left_join(metadata %>% select(cell_label, subclass), by = "cell_label") %>%
-  left_join(kozareva_map, by = c("subclass" = "allen_subclass"))
+cell_map <- metadata %>%
+  select(cell_label, subclass) %>%
+  left_join(kozareva_map, by = c("subclass" = "allen_subclass")) %>%
+  filter(!is.na(kozareva_label))
 
-## Audit: record Allen subclasses with no Kozareva equivalent before filtering
-#unmapped <- plot_df %>%
-#  filter(is.na(kozareva_label)) %>%
-#  count(subclass, name = "n_cells", sort = TRUE)
-#message(sprintf("Dropping %d cells across %d Allen subclasses with no Kozareva equivalent (see unmapped_subclasses.csv)",
-#                sum(unmapped$n_cells), nrow(unmapped)))
-#write_csv(unmapped, "unmapped_subclasses.csv")
-
-plot_df <- plot_df %>% filter(!is.na(kozareva_label))
+total_cells <- nrow(metadata)
+exclusion_report <- metadata %>%
+  select(cell_label, subclass) %>%
+  left_join(kozareva_map, by = c("subclass" = "allen_subclass")) %>%
+  filter(is.na(kozareva_label)) %>%
+  count(subclass, name = "n_excluded") %>%
+  mutate(pct_of_total = round(100 * n_excluded / total_cells, 2)) %>%
+  arrange(desc(n_excluded))
+write_csv(exclusion_report, "./results/excluded_subclasses_report.csv")
 
 print("Number of genes used for analysis:")
-print(ncol(expression))
+print(ncol(expression) - 1) # Subtract 1 to exclude the cell_label column
+
+cell_means <- rowMeans(select(expression, -cell_label)) # Mean expression across all genes in this list, per cell
+
+plot_df <- data.frame(cell_label = expression$cell_label, mean_expression = cell_means) %>%
+  inner_join(cell_map %>% select(cell_label, kozareva_label), by = "cell_label")
 
 fig <- plot_ly(
   data = plot_df,
@@ -70,28 +69,22 @@ fig <- plot_ly(
 ) %>%
 config(displayModeBar = FALSE)
 
-saveWidget(as_widget(fig), "../results/allen_violin_plot_raw.html", selfcontained = FALSE)
-webshot("../results/allen_violin_plot_raw.html", "../results/allen_violin_plot_raw.pdf")
+saveWidget(as_widget(fig), "./figures/violin_plot.html", selfcontained = FALSE)
+webshot("./figures/violin_plot.html", "./figures/violin_plot.pdf")
 
-### One more analysis step: Finding which genes are most expressed in DCNs
+### DCN expression check: finding which genes are most highly expressed in each DCN subtype
 
-DCN_df <- cbind(cell_label = cell_labels, expression)
-DCN_df <- DCN_df %>% left_join(metadata %>% select(cell_label, subclass), by = "cell_label") %>%
-  left_join(kozareva_map, by = c("subclass" = "allen_subclass"))
-DCN_glut <- DCN_df %>% filter(kozareva_label == "DCN Glutaminergic")
-DCN_gaba <- DCN_df %>% filter(kozareva_label == "DCN Gabaergic")
+DCN_df <- expression %>%
+  inner_join(cell_map %>% select(cell_label, kozareva_label), by = "cell_label")
 
-DCN_glut <- DCN_glut[, genes] # We now once again have a completely raw expression matrix for the genes of interest and no metadata
-DCN_gaba <- DCN_gaba[, genes]
+DCN_glut <- DCN_df %>% filter(kozareva_label == "DCN Glutaminergic") %>% select(-cell_label, -kozareva_label)
+DCN_gaba <- DCN_df %>% filter(kozareva_label == "DCN Gabaergic") %>% select(-cell_label, -kozareva_label)
 
-glut_totals <- colSums(DCN_glut) # Total raw expression of each gene
-gaba_totals <- colSums(DCN_gaba) # Total raw expression of each gene
+glut_totals <- colSums(DCN_glut)
+gaba_totals <- colSums(DCN_gaba)
 
-glut_df <- data.frame(gene = colnames(DCN_glut), total = glut_totals, glut_mean = glut_totals / nrow(DCN_glut))
-gaba_df <- data.frame(gene = colnames(DCN_gaba), total = gaba_totals, gaba_mean = gaba_totals / nrow(DCN_gaba))
+glut_df <- data.frame(gene = names(glut_totals), total = glut_totals, glut_mean = glut_totals / nrow(DCN_glut)) %>% arrange(desc(total))
+gaba_df <- data.frame(gene = names(gaba_totals), total = gaba_totals, gaba_mean = gaba_totals / nrow(DCN_gaba)) %>% arrange(desc(total))
 
-glut_df <- glut_df %>% arrange(desc(glut_totals))
-gaba_df <- gaba_df %>% arrange(desc(gaba_totals))
-
-write_csv(glut_df, "../results/DCN_glutaminergic_highly_expressed_genes.csv")
-write_csv(gaba_df, "../results/DCN_gabaergic_highly_expressed_genes.csv")
+write_csv(glut_df, "./results/DCN_glutaminergic_highly_expressed_genes.csv")
+write_csv(gaba_df, "./results/DCN_gabaergic_highly_expressed_genes.csv")

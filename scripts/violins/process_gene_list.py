@@ -1,8 +1,15 @@
 #!/usr/bin/env python
 from collections import Counter
+from pathlib import Path
 import pandas as pd
 import argparse
+from abc_atlas_access.abc_atlas_cache.abc_project_cache import AbcProjectCache
+from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
 
+# Modified version of process_gene_list.py designed to iterate through a directory containing only gene list csvs
+# Processes each list independently and creates separate output directories for each one
+
+abc_cache_path = f"/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas" # Hardcoding for now, but should be a command line input eventually
 
 def count_duplicates(genes_of_interest):
     """
@@ -74,10 +81,10 @@ def check_not_found(genes, genes_of_interest):
     genes_of_interest = list(set(genes_of_interest))
 
     gene_set = {
-        g.lower(): i for i, g in enumerate(genes)
+        gene.lower() for gene in genes
     }  # All genes are made lowercase to ensure case insensitive search
     for gene in genes_of_interest:
-        if gene in gene_set:
+        if gene.lower() in gene_set:
            continue 
         else:
             not_found.append(gene)
@@ -98,7 +105,7 @@ def load_genes_of_interest(genes_of_interest_path, all_genes_path, output_dir):
         - genes: List, full atlas gene list pulled from all_genes_path.
     """
 
-    extension = genes_of_interest_path.split(".")[-1].lower()
+    extension = str(genes_of_interest_path).split(".")[-1].lower()
     if extension in ["xlsx", "xls", "xlsm", "xlsb"]:
         genes_of_interest = pd.read_excel(genes_of_interest_path)
         genes_of_interest = genes_of_interest.iloc[:, 0].tolist()
@@ -120,16 +127,14 @@ def load_genes_of_interest(genes_of_interest_path, all_genes_path, output_dir):
         )
 
     genes_of_interest = [
-        str(gene).lower().strip().strip("\"'") for gene in genes_of_interest
-    ]  # Making all lowercase for purposes of matching against single cell dataset, removing quotes and spaces
-    # Could maybe do this later? People would probably prefer output information to be in the case they submit
-    # TODO: Or just create a lowercase copy for matching and report the upper case genes in the output report
+        str(gene).strip().strip("\"'") for gene in genes_of_interest
+    ]  # No longer making lowercase at this step, will only do this for check_not_found
 
     genes = pd.read_csv(all_genes_path, header=None)[ # Full list of genes in single cell atlas
         1
     ].tolist()  # Gene symbols live in the second column (index 1) of the atlas gene file
 
-    output_file = f"{output_dir}/initial_input.csv"
+    output_file = f"{output_dir}/results/unprocessed_input.csv"
     with open(output_file, "w") as fh:
         for gene in genes_of_interest:
             fh.write(f"{gene}\n")
@@ -142,7 +147,7 @@ def write_output_report(
     not_found,
     cleaned_genes,
     duplicated_genes,
-    output_file="output_report.txt",
+    output_file,
 ):
     """
     Input:
@@ -182,12 +187,108 @@ def write_final_gene_list(genes_of_interest, not_found, output_dir):
         - cleaned_genes: Set, deduplicated genes that are also present in the atlas. Also written to {output_dir}/input_genes.csv for downstream consumption by plot_violins.R.
     """
     cleaned_genes = set(genes_of_interest) - set(not_found) # Casting to set will remove duplicates, and subtracting sets will remove genes not found
-    with open(f"{output_dir}/input_genes.csv", "w") as fh:
+    with open(f"{output_dir}/data/input_genes.csv", "w") as fh:
         for gene in cleaned_genes:
             fh.write(f"{gene}\n")
 
     return cleaned_genes
 
+def subset_matrix(cleaned_genes, abc_cache_path, region):
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+   
+    cell = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="cell_metadata")
+    cell.set_index("cell_label", inplace=True)
+    
+    matrices = cell.groupby(["dataset_label", "feature_matrix_label"])[
+        ["library_label"]
+    ].count()
+    matrices.columns = ["cell_count"]
+    
+    gene = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="gene")
+    # gene.set_index("gene_symbol")
+    
+    
+    print(f"Manifest:\n {abc_cache.current_manifest}")
+    print(f"Cells:\n {cell.head()}")
+    print(f"Number of Cells:\n {len(cell)}")
+    print(f"Genes:\n {gene.head()}")
+    print(f"Number of Genes:\n {len(gene)}")
+    print(f"Matrices:\n {matrices}")
+    print(f"Matrix indices:\n {matrices.index}")
+    print(f"Cell columns: {cell.columns}")
+    
+    if region == "dien":
+        regions = ["HY", "LSX", "MB", "P", "PAL", "sAMY", "STRd", "STRv", "TH"] 
+    elif region == "cb":
+        regions = ["CB"]
+    else:
+        raise Exception("Region must be one of 'cb' or 'dien' (cerebellum or diencephalon)")
+
+    cells_subset = cell[cell["region_of_interest_acronym"].isin(regions)]
+    gene_names = list(cleaned_genes) # Selecting only genes we care about for this run 
+    
+    # Below lines taken from: https://alleninstitute.github.io/abc_atlas_access/notebooks/general_accessing_10x_snRNASeq_tutorial.html
+    region_gene_data = get_gene_data(
+        abc_atlas_cache=abc_cache,
+        all_cells=cells_subset,
+        all_genes=gene,
+        selected_genes=gene_names,
+        data_type = "raw", # We have decided we want raw counts for this analysis
+        chunk_size = 1024
+    )
+    region_gene_data = region_gene_data[pd.notna(region_gene_data[region_gene_data.columns[0]])]
+    region_gene_data = region_gene_data.groupby(region_gene_data.columns, axis=1).sum() #Allen database has multiple ensembl IDs mapping to single gene name -- this collapses them
+    
+    
+    cells_subset.to_csv("./data/cells_raw_subset.csv") # Not writing yet because we need to add metadata
+    region_gene_data.to_csv("./data/expression_matrix_raw_subset.csv")
+    #gene.to_csv("./genes.csv", index = False) # I think this was left from when the Rscript needed the full genes file, but shouldn't need this now
+
+    return cells_subset
+
+def add_metadata(cells_csv, abc_cache_path):
+
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    
+    cell = abc_cache.get_metadata_dataframe(
+        directory="WMB-10X", file_name="cell_metadata_with_cluster_annotation"
+    )
+    # cell.set_index("cell_label", inplace=True)
+    
+    diencephalon_cells = pd.read_csv(f"./data/cells_raw_subset.csv") # In the near future I should modify this to just use the data stored in memory, rather than loading a new csv
+    cells_with_metadata = pd.merge(diencephalon_cells, cell)
+    
+    print(f"All cells count: {len(cell)}")
+    print(f"Diencephalon cells count: {len(diencephalon_cells)}")
+    print(f"Merged cells count: {len(cells_with_metadata)}")
+    
+    
+    columns_of_interest = ["cell_label", "brain_section_label", "region_of_interest_acronym", "dataset_label", "cluster_alias", "neurotransmitter", "class", "subclass", "supertype", "cluster"]
+    
+    metadata_subset = cells_with_metadata[columns_of_interest]
+    
+    metadata_subset.to_csv("./data/metadata.csv", index = False)
+
+def TODO_fix_lateradd_metadata(cells, abc_cache_path):
+    # This doesn't need region because it loads all metadata then merges on the cells found in subset matrix
+
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    
+    meta = abc_cache.get_metadata_dataframe(
+        directory="WMB-10X", file_name="cell_metadata_with_cluster_annotation"
+    )
+    # cell.set_index("cell_label", inplace=True)
+    
+    cells_with_metadata = pd.merge(cells.reset_index(), meta, on = "cell_label") # Resetting index because merge needs to be on columns
+    
+    columns_of_interest = ["cell_label", "brain_section_label", "region_of_interest_acronym", "dataset_label", "cluster_alias", "neurotransmitter", "class", "subclass", "supertype", "cluster"]
+    
+    metadata = cells_with_metadata[columns_of_interest]
+    
+    metadata.to_csv("./data/metadata.csv", index = False)
 
 def get_args():
     parser = argparse.ArgumentParser(description="")
@@ -200,8 +301,8 @@ def get_args():
     )
     parser.add_argument(
         "-g",
-        "--genes_of_interest",
-        help="File containing genes of interest in the first column. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv",
+        "--gene_list",
+        help="Directory of gene files, containing genes of interest in the first column. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv",
         type=str,
         required=True,
     )
@@ -212,18 +313,29 @@ def get_args():
         type=str,
         required=True,
     )
+    parser.add_argument(
+        "-r",
+        "--region",
+        help="Brain region you are querying -- cerebellum or diencephalon",
+        type=str,
+        required=True,
+    )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = get_args()
-    all_genes = args.all_genes
-    genes_of_interest_path = args.genes_of_interest
+    all_genes_path = args.all_genes
+    genes_of_interest_path = args.gene_list
     output_dir = args.output_dir
+    region = args.region
+
+    Path(output_dir).mkdir(parents = True, exist_ok = True) # Creates the output directory if it does not exist
+    # This should never trigger but it's kept for symmetry with process_gene_dir
 
     # Step 1: Parse the input gene list and the atlas gene list. Also writes initial_input.csv to output_dir for validation.
     genes_of_interest, all_genes = load_genes_of_interest(
-        genes_of_interest_path, all_genes, output_dir
+        genes_of_interest_path, all_genes_path, output_dir 
     )
 
     # Step 2: Count duplicate gene copies for reporting. Deduplication itself happens later in write_final_gene_list().
@@ -232,19 +344,25 @@ if __name__ == "__main__":
     # Step 3: Identify genes that don't exist in the single-cell atlas.
     not_found = check_not_found(all_genes, genes_of_interest)
 
-    # Step 4: Print a heads-up to the terminal if anything was filtered. Detailed info goes to the output report.
+    # Step 4: Print a heads-up to stdout if anything was filtered. Detailed info goes to the output report.
     print_filtering_warnings(not_found, number_dupes, genes_of_interest)
 
     # Step 5: Build the final cleaned gene list (deduped + atlas-present) and write it to {output_dir}/gene_input.csv for the R script.
     cleaned_genes = write_final_gene_list(genes_of_interest, not_found, output_dir)
 
-    # Step 6: Write the human-readable output report.
+    # Step 6: Write the pretty output report.
     write_output_report(
         initial_genes,
         number_dupes,
         not_found,
         cleaned_genes,
         duplicated_genes,
-        output_file=f"{output_dir}/output_report.txt",
+        output_file=f"{output_dir}/results/output_report.txt",
     )
 
+    # Step 7: New in this version, we process the Allen Brain Cell Atlas at runtime to produce an expression matrix that contains only genes of interest
+    # This way, the Rscript only has to load the genes we care about, rather than the whole massive diencephalon database
+    cells = subset_matrix(cleaned_genes, abc_cache_path, region)
+
+    # Step 8: Also using ABC Atlas to add metadata information to cells.csv, producing a new metadata.csv
+    add_metadata(cells, abc_cache_path)

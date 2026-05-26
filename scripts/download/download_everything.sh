@@ -12,6 +12,8 @@
 source ~/.bashrc
 micromamba activate allen_brain # This environment was created with pip install "abc_atlas_access[notebooks] @ git+https://github.com/alleninstitute/abc_atlas_access.git"
 
+mkdir -p ../../data
+
 #echo "download_tutorial.py:"
 #python download_tutorial.py
 #echo "download_mapping_files.py:"
@@ -22,5 +24,5 @@ micromamba activate allen_brain # This environment was created with pip install 
 #python add_metadata_cerebellum.py
 #echo "select_dien.py:"
 python select_dien.py
-#echo "add_metadata_dien.py:"
+#echo "add_metadata_dien.py:" # This needs to be incorporated into main pipeline
 #python add_metadata_dien.py

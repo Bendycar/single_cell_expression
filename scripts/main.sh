@@ -6,8 +6,8 @@ CLEANUP=true
 TRANSFORM="raw"
 
 Help() {
-	echo "Usage: pipeline.sh --mode [heatmap|violin] --input-file FILE --output-dir DIR [options]"
-	echo "       pipeline.sh --mode [heatmap|violin] --input-dir DIR --output-dir DIR [options]"
+	echo "Usage: main.sh --mode [heatmap|violin] --region [cb | dien] --input-file FILE --output-dir DIR [options]"
+	echo "       main.sh --mode [heatmap|violin] --region [cb | dien] --input-dir DIR --output-dir DIR [options]"
 	echo ""
 	echo "Provide only one of --input-dir or --input-file"
 	echo "This pipeline can handle either a single input list from one experiment, or a directory containing multiple lists"
@@ -18,23 +18,24 @@ Help() {
 
 	echo ""
 	echo "  --mode               heatmap or violin"
+	echo "  --region             which region of the Allen Brain Cell Atlas do you wish to query: cerebellum or diencephalon"
 	echo "  --input-file         single gene list file (mutually exclusive with --input-dir)"
 	echo "  --input-dir          directory of gene list files (mutually exclusive with --input-file)"
 	echo "  --output-dir         where results go"
 	echo "  --all-genes          path to full gene list (default: $ALL_GENES)"
 	echo "  --transform          (heatmap only) log, percent, or raw (default: raw)"
-	echo "  --no-cleanup         keep expression matrix after pipeline completes"
 }
 
+# Verify this 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--mode)              MODE="$2";              shift 2 ;;
+		--region)        REGION="$2";         shift 2 ;;
 		--input-dir)         INPUT_DIR="$2";         shift 2 ;;
 		--input-file)        INPUT_FILE="$2";        shift 2 ;;
 		--output-dir)        OUTPUT_DIR="$2";        shift 2 ;;
 		--all-genes)         ALL_GENES="$2";         shift 2 ;;
 		--transform)         TRANSFORM="$2";         shift 2 ;;
-		--no-cleanup)        CLEANUP=false;          shift 1 ;;
 		--help)              Help; exit 0 ;;
 		*) echo "Unknown option: $1"; exit 1 ;;
 	esac
@@ -49,32 +50,45 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 [[ -z "$INPUT_DIR" && -z "$INPUT_FILE" ]] && error "one of --input-dir or --input-file required"
 
 # Launch pipeline
+# Should have "subpipelines" where I can just pass in arguments depending on what they are
+# I think this will simplify the whole if else chain -- this will just be managed within each subpipeline
+# Probably just check if/else for heatmap and maybe input dir / file, but things like transform and region can just be arguments every time
+#
 if [[ "$MODE" == "violin" ]]; then
 	if [[ "$INPUT_DIR" ]]; then
-		: #Case 1: Violin single-input
+		for input_file in "$INPUT_DIR"/*; do
+			file_stem=$(basename "${input_file%.*}")
+			sbatch --output="$OUTPUT_DIR/$file_stem/logs/violin.log" \
+				/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violin/violin_single_input.sh \
+				"$REGION" \
+				"$OUTPUT_DIR/$file_stem" \
+				"$input_file" \
+				"$ALL_GENES"
+		done
 	elif [[ "$INPUT_FILE" ]]; then
-		: # Case 2: Violin multi-input
+		: # Case 2: Violin single-input
 	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
+	fi
 
 elif [[ "$MODE" == "heatmap" ]]; then
 	if [[ "$INPUT_DIR" ]]; then
-		if [[ "$TRANSFORM" == "percent" ]]; then
-			: # Case 3: Heatmap multi-input percent-transform
-		elif [[ "$TRANSFORM" == "log" ]]; then
-			: #Case 4: Heatmap multi-input log-transform
-		else
-			: #Case 5: Heatmap multi-input raw
+		sbatch --output="$OUTPUT_DIR/logs/heatmap.log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_multi_input.sh \
+		$REGION \
+		$OUTPUT_DIR \
+		$INPUT_DIR \
+		$ALL_GENES \
+		$TRANSFORM
 			
 	elif [[ "$INPUT_FILE" ]]; then
-		if [[ "$TRANSFORM" == "percent" ]]; then
-			: # Case 6: Heatmap single-input percent-transform
-		elif [[ "$TRANSFORM" == "log" ]]; then
-			: #Case 7: Heatmap single-input log-transform
-		else
-			: #Case 8: Heatmap single-input raw
+		sbatch --output="$OUTPUT_DIR/logs/heatmap.log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_single_input.sh \
+		$REGION \
+		$OUTPUT_DIR \
+		$INPUT_FILE \
+		$ALL_GENES \
+		$TRANSFORM
 	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
+	fi
 else
 	error "--mode must be 'heatmap' or 'violin'"
 fi
 
-$CLEANUP && rm -f expression_matrix.csv
