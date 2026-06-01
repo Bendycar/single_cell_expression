@@ -35,7 +35,7 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 	--region "$REGION" 
 
 #micromamba deactivate # In the future all of this will be put under one environment, with an env file for reproducibility
-Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/plot_heatmaps_single.R "$TRANSFORM"
+Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/plot_heatmaps_single.R "$TRANSFORM" "$REGION"
 
 rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
 printf "Total: " >> results/excluded_subclasses_report.csv # Add this later to the R code for simplicity

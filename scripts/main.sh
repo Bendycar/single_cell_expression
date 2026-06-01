@@ -18,7 +18,7 @@ Help() {
 
 	echo ""
 	echo "  --mode               heatmap or violin"
-	echo "  --region             which region of the Allen Brain Cell Atlas do you wish to query: cerebellum or diencephalon"
+	echo "  --region             which region of the Allen Brain Cell Atlas do you wish to query: cb (cerebellum) or dien (diencephalon)"
 	echo "  --input-file         single gene list file (mutually exclusive with --input-dir)"
 	echo "  --input-dir          directory of gene list files (mutually exclusive with --input-file)"
 	echo "  --output-dir         where results go"
@@ -50,29 +50,34 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 [[ -z "$INPUT_DIR" && -z "$INPUT_FILE" ]] && error "one of --input-dir or --input-file required"
 
 # Launch pipeline
-# Should have "subpipelines" where I can just pass in arguments depending on what they are
-# I think this will simplify the whole if else chain -- this will just be managed within each subpipeline
-# Probably just check if/else for heatmap and maybe input dir / file, but things like transform and region can just be arguments every time
-#
+
 if [[ "$MODE" == "violin" ]]; then
 	if [[ "$INPUT_DIR" ]]; then
+		# I think this is too much of a pain in the ass to actually use
+		# The only purpose is to avoid repeated calls when you have a bunch of files to analyze
+		# But realistically you probably want these organzied differently and it's easier to just do it manually
 		for input_file in "$INPUT_DIR"/*; do
 			file_stem=$(basename "${input_file%.*}")
-			sbatch --output="$OUTPUT_DIR/$file_stem/logs/violin.log" \
-				/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violin/violin_single_input.sh \
+			sbatch --output="$OUTPUT_DIR/$file_stem/logs/violin_"$REGION".log" \
+				/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/violin_plots.sh \
 				"$REGION" \
 				"$OUTPUT_DIR/$file_stem" \
 				"$input_file" \
 				"$ALL_GENES"
 		done
 	elif [[ "$INPUT_FILE" ]]; then
-		: # Case 2: Violin single-input
+		sbatch --output="$OUTPUT_DIR/logs/violin_"$REGION".log" \
+			/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/violin_plots.sh \
+			"$REGION" \
+			"$OUTPUT_DIR" \
+			"$INPUT_FILE" \
+			"$ALL_GENES"
 	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
 	fi
 
 elif [[ "$MODE" == "heatmap" ]]; then
 	if [[ "$INPUT_DIR" ]]; then
-		sbatch --output="$OUTPUT_DIR/logs/heatmap.log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_multi_input.sh \
+		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_multi_input.sh \
 		$REGION \
 		$OUTPUT_DIR \
 		$INPUT_DIR \
@@ -80,7 +85,7 @@ elif [[ "$MODE" == "heatmap" ]]; then
 		$TRANSFORM
 			
 	elif [[ "$INPUT_FILE" ]]; then
-		sbatch --output="$OUTPUT_DIR/logs/heatmap.log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_single_input.sh \
+		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_single_input.sh \
 		$REGION \
 		$OUTPUT_DIR \
 		$INPUT_FILE \

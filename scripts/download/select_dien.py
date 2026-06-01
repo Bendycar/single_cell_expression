@@ -14,7 +14,7 @@ from abc_atlas_access.abc_atlas_cache.abc_project_cache import AbcProjectCache
 from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
 
 
-download_base = Path("../../data/abc_atlas")
+download_base = Path(f"../../data/abc_atlas")
 abc_cache = AbcProjectCache.from_cache_dir(download_base)
 
 cell = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="cell_metadata")
