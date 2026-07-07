@@ -14,6 +14,7 @@ OUTPUT_DIR="$2"
 GENES_OF_INTEREST="$3"
 ALL_GENES="$4"
 TRANSFORM="$5"
+SPECIES="$6"
 
 cd "$OUTPUT_DIR"
 
@@ -32,7 +33,8 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 	--all_genes "$ALL_GENES" \
 	--gene_list "$GENES_OF_INTEREST" \
 	--output_dir "$OUTPUT_DIR" \
-	--region "$REGION" 
+	--region "$REGION" \
+	--species "$SPECIES"
 
 #micromamba deactivate # In the future all of this will be put under one environment, with an env file for reproducibility
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/plot_heatmaps_single.R "$TRANSFORM" "$REGION"
