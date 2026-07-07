@@ -2,6 +2,7 @@
 library(tidyverse)
 library(pheatmap)
 library(viridis)
+library(heatmaply)
 
 # Variant of the heatmap script that accepts a pre-subsetted expression matrix 
 # Also rewritten to work with only one input file
@@ -12,10 +13,10 @@ expression <- read_csv("./data/expression_matrix_raw_subset.csv") # Pre-subsette
 metadata <- read_csv("./data/metadata.csv") # Metadata information directly from allen api -- contains many superfluous columns
 # Build Allen subclass -> Kozareva label lookup
 if (region == "cb") {
-subclass_map <- read_csv("../../data/cerebellum/cerebellum_subclass_lookup.csv") %>%
+subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_subclass_lookup.csv") %>%
   select(allen_subclass, new_label)
 } else if (region == "dien") {
-subclass_map <- read_csv("../../data/diencephalon/diencephalon_subclass_lookup.csv") %>%
+subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/diencephalon/diencephalon_subclass_lookup.csv") %>%
   select(allen_subclass, new_label)
 }
 
@@ -50,18 +51,20 @@ if (transform == "log") {
 	log1p()
 legend <- "Mean Expression, natural log"
 file_name <- "./figures/heatmap_log.pdf"
+html_file <- "./figures/heatmap_log.html"
+heatmap_file <- "./results/heatmap_data_log.csv"
 
 } else if (transform == "percent") {
 	heatmap_mat <- heatmap_df %>%
   	select(gene, new_label, mean_expr) %>%
   	pivot_wider(names_from = new_label, values_from = mean_expr) %>%
   	column_to_rownames("gene") %>%
-  	as.matrix() 
+  	as.matrix()
 heatmap_mat <- heatmap_mat / rowSums(heatmap_mat) * 100
-legend <- "% of transcripts"
+legend <- "Relative mean expression (%)" # Each gene's per-cell-type mean, as a % of its total across cell types
 file_name <- "./figures/heatmap_percent.pdf"
-# Chat with Jacen: This gives percent of each gene's total transcripts that are in each cell type
-# But I'm not sure if he wanted percent of each cell type's total transcripts that are from this gene
+html_file <- "./figures/heatmap_percent.html"
+heatmap_file <- "./results/heatmap_data_percent.csv"
 
 } else {
 	heatmap_mat <- heatmap_df %>%
@@ -71,10 +74,14 @@ file_name <- "./figures/heatmap_percent.pdf"
   	as.matrix()
 legend <- "Mean Expression, raw counts"
 file_name <- "./figures/heatmap_raw.pdf"
+html_file <- "./figures/heatmap_raw.html"
+heatmap_file <- "./results/heatmap_data_raw.csv"
 }
 
+write_csv(as.data.frame(heatmap_mat) %>% rownames_to_column("gene"), heatmap_file)
 fig <- pheatmap(
   heatmap_mat,
+  fontsize = 10, # For the diencephalon heatmap testing -- default is 10
   color = viridis(100),
   cluster_rows = TRUE,
   cluster_cols = TRUE, # Can always turn this off if needed
@@ -84,6 +91,16 @@ fig <- pheatmap(
   show_rownames = FALSE,
   angle_col = 45,
   height = 6
+)
+
+heatmaply(
+  heatmap_mat,
+  colors = viridis(100),
+  dendrogram = "both",
+  xlab = "Allen Subclass",
+  ylab = "Gene",
+  main = legend,
+  file = html_file
 )
 
 ### DCN expression check: finding which genes are most highly expressed in each DCN subtype

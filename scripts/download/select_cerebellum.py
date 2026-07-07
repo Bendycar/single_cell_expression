@@ -14,7 +14,7 @@ from abc_atlas_access.abc_atlas_cache.abc_project_cache import AbcProjectCache
 from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
 
 
-download_base = Path("../../data/abc_atlas")
+download_base = Path(f"../../data/abc_atlas")
 abc_cache = AbcProjectCache.from_cache_dir(download_base)
 
 cell = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="cell_metadata")
@@ -56,6 +56,6 @@ cb_gene_data = cb_gene_data.groupby(cb_gene_data.columns, axis=1).sum() #Allen d
 print(len(cb_gene_data))
 print(len(cells_cerebellum))
 
-cells_cerebellum.to_csv("../../data/cerebellum/cerebellum_cells_raw.csv")
-cb_gene_data.to_csv("../../data/cerebellum/cerebellum_expression_matrix_raw.csv")
-gene.to_csv("../../data/cerebellum/genes.csv", index = False)
+cells_cerebellum.to_csv(f"../../data/cerebellum/cerebellum_cells_raw.csv")
+cb_gene_data.to_csv(f"../../data/cerebellum/cerebellum_expression_matrix_raw.csv")
+gene.to_csv(f"../../data/cerebellum/genes.csv", index = False)

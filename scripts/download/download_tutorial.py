@@ -6,7 +6,7 @@
 from pathlib import Path
 from abc_atlas_access.abc_atlas_cache.abc_project_cache import AbcProjectCache
 
-download_base = Path("../../data/abc_atlas")
+download_base = Path(f"../../data/abc_atlas")
 abc_cache = AbcProjectCache.from_cache_dir(download_base)
 
 mouse_metadata_list = abc_cache.get_directory_metadata("WMB-taxonomy")

@@ -20,10 +20,10 @@ metadata <- read_csv(file.path(gene_list_subdirectories[1], "data", "metadata.cs
 
 # Build Allen subclass -> Kozareva label lookup
 if (region == "cb") {
-subclass_map <- read_csv("../../data/cerebellum/cerebellum_subclass_lookup.csv") %>%
+subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_subclass_lookup.csv") %>%
   select(allen_subclass, new_label)
 } else if (region == "dien") {
-subclass_map <- read_csv("../../data/diencephalon/diencephalon_subclass_lookup.csv") %>%
+subclass_map <- read_csv("../../data/cerebellum/cerebellum_subclass_lookup.csv") %>%
   select(allen_subclass, new_label)
 }
 
@@ -77,9 +77,8 @@ if (transform == "log") {
     column_to_rownames("list_name") %>%
     as.matrix()
   heatmap_mat <- heatmap_mat / rowSums(heatmap_mat) * 100
-  legend <- "% of transcripts"
+  legend <- "Relative mean expression (%)" # Each gene list's per-cell-type mean, as a % of its total across cell types
   file_name <- "./figures/heatmap_percent.pdf"
-  # This gives percent of each gene list's total transcripts that are in each cell type
 
 } else {
   heatmap_mat <- heatmap_df %>%
