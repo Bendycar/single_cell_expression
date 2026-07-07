@@ -4,6 +4,7 @@
 ALL_GENES="/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/genes.csv"
 CLEANUP=true
 TRANSFORM="raw"
+SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
 
 Help() {
 	echo "Usage: main.sh --mode [heatmap|violin] --region [cb | dien] --input-file FILE --output-dir DIR [options]"
@@ -24,6 +25,7 @@ Help() {
 	echo "  --output-dir         where results go"
 	echo "  --all-genes          path to full gene list (default: $ALL_GENES)"
 	echo "  --transform          (heatmap only) log, percent, or raw (default: raw)"
+	echo "  --species            species of the input data: mouse or human (default: mouse)"
 }
 
 # Verify this 
@@ -36,6 +38,7 @@ while [[ $# -gt 0 ]]; do
 		--output-dir)        OUTPUT_DIR="$2";        shift 2 ;;
 		--all-genes)         ALL_GENES="$2";         shift 2 ;;
 		--transform)         TRANSFORM="$2";         shift 2 ;;
+		--species)           SPECIES="$2";           shift 2 ;;
 		--help)              Help; exit 0 ;;
 		*) echo "Unknown option: $1"; exit 1 ;;
 	esac
@@ -63,7 +66,8 @@ if [[ "$MODE" == "violin" ]]; then
 				"$REGION" \
 				"$OUTPUT_DIR/$file_stem" \
 				"$input_file" \
-				"$ALL_GENES"
+				"$ALL_GENES" \
+				"$SPECIES"
 		done
 	elif [[ "$INPUT_FILE" ]]; then
 		sbatch --output="$OUTPUT_DIR/logs/violin_"$REGION".log" \
@@ -71,7 +75,8 @@ if [[ "$MODE" == "violin" ]]; then
 			"$REGION" \
 			"$OUTPUT_DIR" \
 			"$INPUT_FILE" \
-			"$ALL_GENES"
+			"$ALL_GENES" \
+			"$SPECIES"
 	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
 	fi
 
@@ -82,7 +87,8 @@ elif [[ "$MODE" == "heatmap" ]]; then
 		$OUTPUT_DIR \
 		$INPUT_DIR \
 		$ALL_GENES \
-		$TRANSFORM
+		$TRANSFORM \
+		$SPECIES
 			
 	elif [[ "$INPUT_FILE" ]]; then
 		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_single_input.sh \
@@ -90,7 +96,8 @@ elif [[ "$MODE" == "heatmap" ]]; then
 		$OUTPUT_DIR \
 		$INPUT_FILE \
 		$ALL_GENES \
-		$TRANSFORM
+		$TRANSFORM \
+		$SPECIES
 	else echo "You must provide one of --input-dir or --input-file containing genes of interest"; exit 1
 	fi
 else
