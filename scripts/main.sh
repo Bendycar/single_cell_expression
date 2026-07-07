@@ -52,8 +52,10 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 [[ -n "$INPUT_DIR" && -n "$INPUT_FILE" ]] && error "--input-dir and --input-file are mutually exclusive"
 [[ -z "$INPUT_DIR" && -z "$INPUT_FILE" ]] && error "one of --input-dir or --input-file required"
 
-# Resolve output dir to an absolute path. The wrapper scripts cd into it, so a relative path would otherwise be applied twice and break. -m normalizes without requiring the dir to exist yet.
 OUTPUT_DIR="$(realpath -m "$OUTPUT_DIR")"
+
+[[ -n "$INPUT_FILE" ]] && INPUT_FILE="$(realpath -m "$INPUT_FILE")"
+[[ -n "$INPUT_DIR" ]] && INPUT_DIR="$(realpath -m "$INPUT_DIR")"
 
 # Launch pipeline
 
