@@ -193,11 +193,17 @@ def write_final_gene_list(genes_of_interest, not_found, output_dir):
 
     return cleaned_genes
 
-def subset_matrix(cleaned_genes, abc_cache_path, region):
+def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    if species == "mouse":
+        directory = "WMB-10X"
+    elif species == "human":
+        directory = "WHB-10Xv3" # Need to check this
+    else:
+        raise Exception("Species must be one of 'human' or 'mouse'")
    
-    cell = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="cell_metadata")
+    cell = abc_cache.get_metadata_dataframe(directory=directory, file_name="cell_metadata")
     cell.set_index("cell_label", inplace=True)
     
     matrices = cell.groupby(["dataset_label", "feature_matrix_label"])[
@@ -205,7 +211,7 @@ def subset_matrix(cleaned_genes, abc_cache_path, region):
     ].count()
     matrices.columns = ["cell_count"]
     
-    gene = abc_cache.get_metadata_dataframe(directory="WMB-10X", file_name="gene")
+    gene = abc_cache.get_metadata_dataframe(directory=directory, file_name="gene")
     # gene.set_index("gene_symbol")
     
     
@@ -320,6 +326,14 @@ def get_args():
         type=str,
         required=True,
     )
+    parser.add_argument(
+        "-s",
+        "--species",
+        help="Species of input data -- human or mouse",
+        type=str,
+        required=False,
+        default = "mouse" # Making mouse default just so I don't destroy all previous scripts
+    )
     return parser.parse_args()
 
 
@@ -329,6 +343,7 @@ if __name__ == "__main__":
     genes_of_interest_path = args.gene_list
     output_dir = args.output_dir
     region = args.region
+    species = args.species
 
     Path(output_dir).mkdir(parents = True, exist_ok = True) # Creates the output directory if it does not exist
     # This should never trigger but it's kept for symmetry with process_gene_dir
@@ -362,7 +377,7 @@ if __name__ == "__main__":
 
     # Step 7: New in this version, we process the Allen Brain Cell Atlas at runtime to produce an expression matrix that contains only genes of interest
     # This way, the Rscript only has to load the genes we care about, rather than the whole massive diencephalon database
-    cells = subset_matrix(cleaned_genes, abc_cache_path, region)
+    cells = subset_matrix(cleaned_genes, abc_cache_path, region, species)
 
     # Step 8: Also using ABC Atlas to add metadata information to cells.csv, producing a new metadata.csv
     add_metadata(cells, abc_cache_path)
