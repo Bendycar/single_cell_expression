@@ -93,16 +93,14 @@ def check_not_found(genes, genes_of_interest):
     return not_found
 
 
-def load_genes_of_interest(genes_of_interest_path, all_genes_path, output_dir):
+def load_genes_of_interest(genes_of_interest_path, output_dir):
     """
     Input:
         - genes_of_interest_path: Str, file path to genes of interest. Must have genes in the first column, with a header. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv
-        - all_genes_path: Str, file path to the single-cell atlas gene list (csv, no header; genes read from the second column, index 1).
         - output_dir: Str, path to output directory. A copy of the parsed input gene list is written here as initial_input.csv for validation.
 
     Output:
         - genes_of_interest: List, parsed genes of interest, lowercased and stripped of surrounding whitespace/quotes.
-        - genes: List, full atlas gene list pulled from all_genes_path.
     """
 
     extension = str(genes_of_interest_path).split(".")[-1].lower()
@@ -130,16 +128,36 @@ def load_genes_of_interest(genes_of_interest_path, all_genes_path, output_dir):
         str(gene).strip().strip("\"'") for gene in genes_of_interest
     ]  # No longer making lowercase at this step, will only do this for check_not_found
 
-    genes = pd.read_csv(all_genes_path, header=None)[ # Full list of genes in single cell atlas
-        1
-    ].tolist()  # Gene symbols live in the second column (index 1) of the atlas gene file
-
     output_file = f"{output_dir}/results/unprocessed_input.csv"
     with open(output_file, "w") as fh:
         for gene in genes_of_interest:
             fh.write(f"{gene}\n")
 
-    return genes_of_interest, genes
+    return genes_of_interest
+
+def load_atlas_genes(abc_cache_path, species):
+    """
+    Input:
+        - abc_cache_path: Str, path to the local ABC Atlas cache directory.
+        - species: Str, "mouse" or "human"; selects which atlas directory the gene table is pulled from.
+
+    Output:
+        - genes: List, full atlas gene symbol list read from the ABC Atlas gene metadata at runtime.
+
+    Replaces the previous static genes.csv (--all_genes) input: the full atlas gene list is now read directly
+    from the cache each run, so there is no separate gene file to keep in sync with the atlas.
+    """
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    if species == "mouse":
+        directory = "WMB-10X"
+    elif species == "human":
+        directory = "WHB-10Xv3" # Need to check this
+    else:
+        raise Exception("Species must be one of 'human' or 'mouse'")
+
+    gene = abc_cache.get_metadata_dataframe(directory=directory, file_name="gene")
+    return gene["gene_symbol"].tolist() # Gene symbols matched case-insensitively against genes of interest in check_not_found
 
 def write_output_report(
     initial_genes,
@@ -301,9 +319,9 @@ def get_args():
     parser.add_argument(
         "-a",
         "--all_genes",
-        help="Path to a csv (no header) containing the full gene list of the single-cell atlas; gene symbols are read from the second column.",
+        help="Deprecated and ignored. The full atlas gene list is now loaded at runtime from the ABC Atlas cache. Kept only so existing wrapper scripts that still pass this flag do not error.",
         type=str,
-        required=True,
+        required=False,
     )
     parser.add_argument(
         "-g",
@@ -339,7 +357,6 @@ def get_args():
 
 if __name__ == "__main__":
     args = get_args()
-    all_genes_path = args.all_genes
     genes_of_interest_path = args.gene_list
     output_dir = args.output_dir
     region = args.region
@@ -348,10 +365,13 @@ if __name__ == "__main__":
     Path(output_dir).mkdir(parents = True, exist_ok = True) # Creates the output directory if it does not exist
     # This should never trigger but it's kept for symmetry with process_gene_dir
 
-    # Step 1: Parse the input gene list and the atlas gene list. Also writes initial_input.csv to output_dir for validation.
-    genes_of_interest, all_genes = load_genes_of_interest(
-        genes_of_interest_path, all_genes_path, output_dir 
+    # Step 1: Parse the input gene list. Also writes initial_input.csv to output_dir for validation.
+    genes_of_interest = load_genes_of_interest(
+        genes_of_interest_path, output_dir
     )
+
+    # Step 1b: Load the full atlas gene list at runtime from the ABC Atlas cache (replaces the old genes.csv / --all_genes input).
+    all_genes = load_atlas_genes(abc_cache_path, species)
 
     # Step 2: Count duplicate gene copies for reporting. Deduplication itself happens later in write_final_gene_list().
     initial_genes, number_dupes, duplicated_genes = count_duplicates(genes_of_interest)
