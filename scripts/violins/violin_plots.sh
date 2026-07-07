@@ -33,6 +33,7 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 	--output_dir "$OUTPUT_DIR" \
 	--region "$REGION" 
 
+export OPENSSL_CONF=/dev/null # webshot's bundled PhantomJS uses an old OpenSSL that fails to parse the system openssl.cnf; point it at an empty config so it falls back to defaults
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/plot_violins.R
 
 rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
