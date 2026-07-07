@@ -271,13 +271,19 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
 
     return cells_subset
 
-def add_metadata(cells_csv, abc_cache_path):
+def add_metadata(cells_csv, abc_cache_path, species):
 
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
-    
+    if species == "mouse":
+        directory = "WMB-10X"
+    elif species == "human":
+        directory = "WHB-10Xv3" # Need to check this
+    else:
+        raise Exception("Species must be one of 'human' or 'mouse'")
+
     cell = abc_cache.get_metadata_dataframe(
-        directory="WMB-10X", file_name="cell_metadata_with_cluster_annotation"
+        directory=directory, file_name="cell_metadata_with_cluster_annotation"
     )
     # cell.set_index("cell_label", inplace=True)
     
@@ -400,4 +406,4 @@ if __name__ == "__main__":
     cells = subset_matrix(cleaned_genes, abc_cache_path, region, species)
 
     # Step 8: Also using ABC Atlas to add metadata information to cells.csv, producing a new metadata.csv
-    add_metadata(cells, abc_cache_path)
+    add_metadata(cells, abc_cache_path, species)
