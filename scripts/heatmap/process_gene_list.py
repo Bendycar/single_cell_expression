@@ -216,8 +216,10 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
     if species == "mouse":
         directory = "WMB-10X"
+        roi = "region_of_interest_acronym"
     elif species == "human":
         directory = "WHB-10Xv3" # Need to check this
+        roi = "anatomical_division_label" # They also have a region_of_interest_label column, but this seems to be the right level of specificity
     else:
         raise Exception("Species must be one of 'human' or 'mouse'")
    
@@ -245,11 +247,14 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     if region == "dien":
         regions = ["HY", "LSX", "MB", "P", "PAL", "sAMY", "STRd", "STRv", "TH"] 
     elif region == "cb":
-        regions = ["CB"]
+        if species == "mouse":
+            regions = ["CB"]
+        else:
+            regions = ["Cerebellum"]
     else:
         raise Exception("Region must be one of 'cb' or 'dien' (cerebellum or diencephalon)")
 
-    cells_subset = cell[cell["region_of_interest_acronym"].isin(regions)]
+    cells_subset = cell[cell[roi].isin(regions)]
     gene_names = list(cleaned_genes) # Selecting only genes we care about for this run 
     
     # Below lines taken from: https://alleninstitute.github.io/abc_atlas_access/notebooks/general_accessing_10x_snRNASeq_tutorial.html
