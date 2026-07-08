@@ -325,6 +325,28 @@ def TODO_fix_lateradd_metadata(cells, abc_cache_path):
     
     metadata.to_csv("./data/metadata.csv", index = False)
 
+def download_taxonomy(abc_cache_path, species):
+    """
+    Input:
+        - abc_cache_path: Str, path to the local ABC Atlas cache directory.
+        - species: Str, "mouse" or "human"
+
+    Output:
+        Just downloads the species-appropriate cluster taxonomy metadata to the local ABC Atlas cache.
+
+    Replaces download_tutorial.py, which I wanted to eliminate so people don't have to separately run these before the pipeline is setup
+    """
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    if species == "mouse":
+        directory = "WMB-taxonomy"
+    elif species == "human":
+        directory = "WHB-taxonomy"
+    else:
+        raise Exception("Species must be one of 'human' or 'mouse'")
+
+    abc_cache.get_directory_metadata(directory)
+
 def get_args():
     parser = argparse.ArgumentParser(description="")
     parser.add_argument(
@@ -373,8 +395,10 @@ if __name__ == "__main__":
     region = args.region
     species = args.species
 
-    Path(output_dir).mkdir(parents = True, exist_ok = True) # Creates the output directory if it does not exist
-    # This should never trigger but it's kept for symmetry with process_gene_dir
+    # Step 0: Download the taxonomy metadata
+    # This was previously down in some standalone download script (download_tutorial.py)
+    # Adding it to this script so those initial download scripts don't need to be run
+    download_taxonomy(abc_cache_path, species)
 
     # Step 1: Parse the input gene list. Also writes initial_input.csv to output_dir for validation.
     genes_of_interest = load_genes_of_interest(
