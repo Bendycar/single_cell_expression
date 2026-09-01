@@ -278,6 +278,15 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
 
 def add_metadata(cells_csv, abc_cache_path, species):
 
+    if species == "human":
+        # Human metadata is gene-independent: the region's cells keyed by cluster_alias.
+        # cluster_alias is already in the base cell_metadata (written to cells_raw_subset.csv by
+        # subset_matrix), and the human taxonomy is resolved downstream in R via the cluster lookup,
+        # so we do NOT use the mouse-only cell_metadata_with_cluster_annotation view.
+        cells = pd.read_csv("./data/cells_raw_subset.csv")
+        cells[["cell_label", "cluster_alias", "anatomical_division_label"]].to_csv("./data/metadata.csv", index=False)
+        return
+
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
     if species == "mouse":

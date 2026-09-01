@@ -9,8 +9,37 @@ library(heatmaply)
 
 transform <- commandArgs(trailingOnly = TRUE)[1]
 region <- commandArgs(trailingOnly = TRUE)[2]
+species <- commandArgs(trailingOnly = TRUE)[3]
+if (is.na(species)) species <- "mouse" # Default to mouse so existing 2-arg (mouse) invocations are unaffected
 expression <- read_csv("./data/expression_matrix_raw_subset.csv") # Pre-subsetted
 metadata <- read_csv("./data/metadata.csv") # Metadata information directly from allen api -- contains many superfluous columns
+# Build cell_label -> new_label mapping. Mouse metadata carries `subclass` directly; human
+# metadata carries only `cluster_alias`, which must be translated through the cluster taxonomy
+# (cluster_alias -> cluster name -> our label).
+if (species == "human") {
+cluster_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_human_cluster_lookup.csv")
+membership <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WHB-taxonomy/20240330/cluster_to_cluster_annotation_membership.csv") %>%
+  filter(cluster_annotation_term_set_name == "cluster") %>%
+  select(cluster_alias, cluster_name = cluster_annotation_term_name) %>%
+  distinct()
+
+annotated <- metadata %>%
+  select(cell_label, cluster_alias) %>%
+  left_join(membership, by = "cluster_alias") %>%   # cluster_alias -> cluster name
+  left_join(cluster_map, by = "cluster_name")       # cluster name -> our label
+
+cell_map <- annotated %>%
+  filter(!is.na(new_label))
+
+total_cells <- nrow(metadata)
+exclusion_report <- annotated %>%
+  filter(is.na(new_label)) %>%
+  count(cluster_name, name = "n_excluded") %>%
+  mutate(pct_of_total = round(100 * n_excluded / total_cells, 2)) %>%
+  arrange(desc(n_excluded))
+write_csv(exclusion_report, "./results/excluded_subclasses_report.csv")
+
+} else {
 # Build Allen subclass -> Kozareva label lookup
 if (region == "cb") {
 subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_subclass_lookup.csv") %>%
@@ -35,6 +64,7 @@ exclusion_report <- metadata %>%
   mutate(pct_of_total = round(100 * n_excluded / total_cells, 2)) %>%
   arrange(desc(n_excluded))
 write_csv(exclusion_report, "./results/excluded_subclasses_report.csv")
+}
 
 heatmap_df <- expression %>%
   inner_join(cell_map %>% select(cell_label, new_label), by = "cell_label") %>%
@@ -79,10 +109,14 @@ heatmap_file <- "./results/heatmap_data_raw.csv"
 }
 
 write_csv(as.data.frame(heatmap_mat) %>% rownames_to_column("gene"), heatmap_file)
+
+heatmap_colors <- c(colorRampPalette(c("white", "lightblue"))(30),
+                    colorRampPalette(c("lightblue", "red"))(70))
+
 fig <- pheatmap(
   heatmap_mat,
   fontsize = 10, # For the diencephalon heatmap testing -- default is 10
-  color = viridis(100),
+  color = heatmap_colors,
   cluster_rows = TRUE,
   cluster_cols = TRUE, # Can always turn this off if needed
   legend_labels = legend,
@@ -95,15 +129,17 @@ fig <- pheatmap(
 
 heatmaply(
   heatmap_mat,
-  colors = viridis(100),
+  colors = heatmap_colors,
   dendrogram = "both",
-  xlab = "Allen Subclass",
+  xlab = "Cell Type",
   ylab = "Gene",
   main = legend,
   file = html_file
 )
 
 ### DCN expression check: finding which genes are most highly expressed in each DCN subtype
+### Mouse only -- the human atlas has no DCN annotation, so these labels never appear and the block would divide by zero
+if (species == "mouse") {
 
 DCN_df <- expression %>%
   inner_join(cell_map %>% select(cell_label, new_label), by = "cell_label")
@@ -120,7 +156,16 @@ gaba_df <- data.frame(gene = names(gaba_totals), total = gaba_totals, gaba_mean 
 write_csv(glut_df, "./results/DCN_glutaminergic_highly_expressed_genes.csv")
 write_csv(gaba_df, "./results/DCN_gabaergic_highly_expressed_genes.csv")
 
-### Cell-type report: Like the exclusion report, but including ALL cell types, not just those missed in the Kozareva mapping
+}
+
+### Cell-type report: Like the exclusion report, but including ALL cell types, not just those missed in the mapping
+if (species == "human") {
+subclass_report <- annotated %>%
+  count(cluster_name, name = "cell_count") %>%
+  mutate(pct_of_total = round(100 * cell_count / total_cells, 2)) %>%
+  arrange(desc(cell_count))
+write_csv(subclass_report, "./results/subclass_breakdown.csv")
+} else {
 subclass_report <- metadata %>%
   select(cell_label, subclass) %>%
   left_join(subclass_map, by = c("subclass" = "allen_subclass")) %>%
@@ -128,3 +173,4 @@ subclass_report <- metadata %>%
   mutate(pct_of_total = round(100 * cell_count / total_cells, 2)) %>%
   arrange(desc(cell_count))
 write_csv(subclass_report, "./results/subclass_breakdown.csv")
+}
