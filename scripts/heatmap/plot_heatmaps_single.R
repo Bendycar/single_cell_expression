@@ -72,6 +72,9 @@ heatmap_df <- expression %>%
   summarise(across(-cell_label, mean)) %>%
   pivot_longer(-new_label, names_to = "gene", values_to = "mean_expr")
 
+heatmap_colors <- c(colorRampPalette(c("white", "lightblue"))(30),
+                    colorRampPalette(c("lightblue", "red"))(70))
+
 if (transform == "log") {
 	heatmap_mat <- heatmap_df %>%
   	select(gene, new_label, mean_expr) %>%
@@ -83,6 +86,9 @@ legend <- "Mean Expression, natural log"
 file_name <- "./figures/heatmap_log.pdf"
 html_file <- "./figures/heatmap_log.html"
 heatmap_file <- "./results/heatmap_data_log.csv"
+color_breaks <- NA
+legend_breaks <- NA
+legend_labels <- NA
 
 } else if (transform == "percent") {
 	heatmap_mat <- heatmap_df %>%
@@ -95,6 +101,9 @@ legend <- "Relative mean expression (%)" # Each gene's per-cell-type mean, as a 
 file_name <- "./figures/heatmap_percent.pdf"
 html_file <- "./figures/heatmap_percent.html"
 heatmap_file <- "./results/heatmap_data_percent.csv"
+color_breaks <- seq(0, 100, length.out = length(heatmap_colors) + 1)
+legend_breaks <- c(0, 20, 40, 60, 80, 100)
+legend_labels <- as.character(legend_breaks)
 
 } else {
 	heatmap_mat <- heatmap_df %>%
@@ -110,16 +119,16 @@ heatmap_file <- "./results/heatmap_data_raw.csv"
 
 write_csv(as.data.frame(heatmap_mat) %>% rownames_to_column("gene"), heatmap_file)
 
-heatmap_colors <- c(colorRampPalette(c("white", "lightblue"))(30),
-                    colorRampPalette(c("lightblue", "red"))(70))
-
 fig <- pheatmap(
   heatmap_mat,
-  fontsize = 10, # For the diencephalon heatmap testing -- default is 10
+  fontsize = 12,
   color = heatmap_colors,
   cluster_rows = TRUE,
   cluster_cols = TRUE, # Can always turn this off if needed
-  legend_labels = legend,
+  breaks = color_breaks,
+  legend_breaks = legend_breaks,
+  legend_labels = legend_labels,
+  main = legend,
   filename = file_name,
   width = 12,
   show_rownames = FALSE,
