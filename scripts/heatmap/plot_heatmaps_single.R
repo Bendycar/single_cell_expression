@@ -1,6 +1,7 @@
 #!/usr/bin/env R
 library(tidyverse)
 library(pheatmap)
+library(ComplexHeatmap)
 library(viridis)
 library(heatmaply)
 
@@ -115,26 +116,29 @@ legend <- "Mean Expression, raw counts"
 file_name <- "./figures/heatmap_raw.pdf"
 html_file <- "./figures/heatmap_raw.html"
 heatmap_file <- "./results/heatmap_data_raw.csv"
+color_breaks <- NA
+legend_breaks <- NA
+legend_labels <- NA
 }
 
 write_csv(as.data.frame(heatmap_mat) %>% rownames_to_column("gene"), heatmap_file)
 
-fig <- pheatmap(
+fig <- ComplexHeatmap::pheatmap(
   heatmap_mat,
-  fontsize = 12,
+  fontsize = 14,
   color = heatmap_colors,
   cluster_rows = TRUE,
   cluster_cols = TRUE, # Can always turn this off if needed
   breaks = color_breaks,
   legend_breaks = legend_breaks,
   legend_labels = legend_labels,
-  main = legend,
-  filename = file_name,
-  width = 12,
+  heatmap_legend_param = list(title = legend),
   show_rownames = FALSE,
-  angle_col = 45,
-  height = 6
+  angle_col = "45"
 )
+pdf(file_name, width = 12, height = 6)
+ComplexHeatmap::draw(fig)
+dev.off()
 
 heatmaply(
   heatmap_mat,
