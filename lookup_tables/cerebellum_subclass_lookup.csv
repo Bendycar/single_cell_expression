@@ -1,0 +1,21 @@
+allen_subclass,new_label
+314 CB Granule Glut,Granule
+311 CBX MLI Megf11 Gaba,MLI1
+316 Bergmann NN,Bergmann
+317 Astro-CB NN,Astrocyte
+313 CBX Purkinje Gaba,Purkinje
+327 Oligo NN,ODC
+312 CBX MLI Cdh22 Gaba,MLI2
+333 Endo NN,Endothelial stalk
+330 VLMC NN,Fibroblast
+310 CBX Golgi Gly-Gaba,Golgi
+309 CB PLI Gly-Gaba,PLI
+331 Peri NN,Endothelial mural
+326 OPC NN,OPC
+315 DCO UBC Glut,UBC
+334 Microglia NN,Microglia
+325 CHOR NN,Choroid
+335 BAM NN,Macrophage
+323 Ependymal NN,Ependymal
+295 CBN Dmbx1 Gaba,DCN
+250 CBN Neurod2 Pvalb Glut,DCN

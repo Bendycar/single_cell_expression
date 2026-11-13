@@ -1,0 +1,83 @@
+cluster_name,new_label
+Astro_52,Astrocyte
+Astro_53,Astrocyte
+Astro_54,Astrocyte
+Astro_55,Astrocyte
+Astro_56,Astrocyte
+Astro_57,Astrocyte
+Astro_58,Astrocyte
+Astro_59,Astrocyte
+Astro_60,Astrocyte
+Astro_61,Astrocyte
+Astro_62,Astrocyte
+Astro_63,Astrocyte
+Astro_64,Astrocyte
+Bgl_51,Bergmann
+Chrp_77,Choroid
+Chrp_78,Choroid
+Chrp_79,Choroid
+Chrp_80,Choroid
+Chrp_81,Choroid
+Chrp_82,Choroid
+Fbl_30,Choroid
+Fbl_31,Choroid
+COP_37,Committed oligodendrocyte precursor (COP)
+COP_38,Committed oligodendrocyte precursor (COP)
+COP_39,Committed oligodendrocyte precursor (COP)
+COP_41,Committed oligodendrocyte precursor (COP)
+COP_42,Committed oligodendrocyte precursor (COP)
+COP_43,Committed oligodendrocyte precursor (COP)
+COP_75,Committed oligodendrocyte precursor (COP)
+Per_21,Endothelial mural
+Per_22,Endothelial mural
+VendAC_14,Endothelial stalk
+VendA_18,Endothelial stalk
+VendC_15,Endothelial stalk
+VendVC_16,Endothelial stalk
+VendV_17,Endothelial stalk
+Epen_65,Ependymal
+Epen_69,Ependymal
+Epen_70,Ependymal
+Epen_71,Ependymal
+Epen_72,Ependymal
+Epen_73,Ependymal
+Fbl_24,Fibroblast
+Fbl_25,Fibroblast
+Fbl_26,Fibroblast
+Fbl_27,Fibroblast
+Fbl_28,Fibroblast
+CBI_302,Golgi
+URL_310,Granule
+URL_311,Granule
+URL_312,Granule
+Mgl_12,Macrophage
+Mgl_10,Microglia
+Mgl_11,Microglia
+Mgl_4,Microglia
+Mgl_5,Microglia
+Mgl_6,Microglia
+Mgl_7,Microglia
+Mgl_8,Microglia
+Mgl_9,Microglia
+CBI_301,Molecular layer interneuron 1 (MLI1)
+CBI_303,Molecular layer interneuron 1 (MLI1)
+CBI_304,Molecular layer interneuron 1 (MLI1)
+CBI_306,Molecular layer interneuron 1 (MLI1)
+CBI_307,Molecular layer interneuron 2 (MLI2)
+Oligo_40,Oligodendrocyte (ODC)
+Oligo_44,Oligodendrocyte (ODC)
+Oligo_45,Oligodendrocyte (ODC)
+Oligo_46,Oligodendrocyte (ODC)
+Oligo_47,Oligodendrocyte (ODC)
+Oligo_48,Oligodendrocyte (ODC)
+Oligo_49,Oligodendrocyte (ODC)
+Oligo_50,Oligodendrocyte (ODC)
+OPC_32,Oligodendrocyte precursor cell (OPC)
+OPC_33,Oligodendrocyte precursor cell (OPC)
+OPC_34,Oligodendrocyte precursor cell (OPC)
+OPC_35,Oligodendrocyte precursor cell (OPC)
+OPC_36,Oligodendrocyte precursor cell (OPC)
+CBI_298,Purkinje layer interneuron (PLI)
+CBI_299,Purkinje layer interneuron (PLI)
+CBI_300,Purkinje layer interneuron (PLI)
+URL_308,Unipolar brush cell (UBC)
