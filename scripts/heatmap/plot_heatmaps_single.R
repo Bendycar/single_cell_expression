@@ -31,7 +31,7 @@ cat(paste(removed_by_expression_filter, "genes removed by low expression filter"
 writeLines(removed_genes, "./results/removed_by_expression_filter.txt")
 
 if (species == "human") {
-cluster_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_human_cluster_lookup.csv")
+cluster_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_human_cluster_lookup.csv")
 membership <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WHB-taxonomy/20240330/cluster_to_cluster_annotation_membership.csv") %>%
   filter(cluster_annotation_term_set_name == "cluster") %>%
   select(cluster_alias, cluster_name = cluster_annotation_term_name) %>%
@@ -56,7 +56,7 @@ write_csv(exclusion_report, "./results/excluded_subclasses_report.csv")
 } else {
 # Build Allen subclass -> Kozareva label lookup
 if (region == "cb") {
-subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_subclass_lookup.csv") %>%
+subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_subclass_lookup.csv") %>%
   select(allen_subclass, new_label)
 } else if (region == "dien") {
 subclass_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/diencephalon/diencephalon_subclass_lookup.csv") %>%
