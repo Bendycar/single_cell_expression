@@ -8,6 +8,7 @@ library(heatmaply)
 # Variant of the heatmap script that accepts a pre-subsetted expression matrix 
 # Also rewritten to work with only one input file
 
+min_expression <- 10 # Minimum number of transcripts across all cell for a gene to be included in the heatmap
 transform <- commandArgs(trailingOnly = TRUE)[1]
 region <- commandArgs(trailingOnly = TRUE)[2]
 species <- commandArgs(trailingOnly = TRUE)[3]
@@ -17,6 +18,18 @@ metadata <- read_csv("./data/metadata.csv") # Metadata information directly from
 # Build cell_label -> new_label mapping. Mouse metadata carries `subclass` directly; human
 # metadata carries only `cluster_alias`, which must be translated through the cluster taxonomy
 # (cluster_alias -> cluster name -> our label).
+
+# Remove genes with ultra-low expression (default: less than 10 transcripts across all cells)
+# The idea here is to remove noise in the form of genes with functionally zero expression such as lncRNAs that are included due to misaligned reads
+initial_genes <- colnames(expression)
+expression <- expression %>%
+	select(cell_label, where(~ is.numeric(.) && sum(.) >= min_expression))
+final_genes <- colnames(expression)
+removed_genes <- setdiff(initial_genes, final_genes)
+removed_by_expression_filter <- length(removed_genes)
+cat(paste(removed_by_expression_filter, "genes removed by low expression filter", "\n", sep = " "))
+writeLines(removed_genes, "./results/removed_by_expression_filter.txt")
+
 if (species == "human") {
 cluster_map <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_human_cluster_lookup.csv")
 membership <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WHB-taxonomy/20240330/cluster_to_cluster_annotation_membership.csv") %>%

@@ -25,6 +25,7 @@ mkdir -p ./logs
 
 micromamba activate allen_brain # Need to remove this line if I'm sharing this because people may have conda 
 # Just make it clear in the documentation that you need to be in the proper environment before launching
+# Really the solution is to wrap this in nextflow or something which abstracts the environment thing
 
 # I might not really even need to pass in output dir for the python script at this point, since I just cd there and can make everything a relative path
 # Assuming the python script is never used outside the pipeline, which I think is a fair assumption 
@@ -39,6 +40,6 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 #micromamba deactivate # In the future all of this will be put under one environment, with an env file for reproducibility
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/plot_heatmaps_single.R "$TRANSFORM" "$REGION" "$SPECIES"
 
-rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
+#rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
 printf "Total: " >> results/excluded_subclasses_report.csv # Add this later to the R code for simplicity
 awk -F, '{sum+=$NF} END {print sum}' results/excluded_subclasses_report.csv >> results/excluded_subclasses_report.csv
