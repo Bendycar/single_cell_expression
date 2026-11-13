@@ -1,4 +1,0 @@
-kozareva_pipeline is the pipeline using the Kozareva et al dataset to produce violin plots
-We have moved on to using the Allen Brain Cell Atlas dataset, so this is now considered obsolete
-
-Please use allen_pipeline for all single cell analyses
