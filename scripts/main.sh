@@ -5,13 +5,14 @@ ALL_GENES="/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipeli
 CLEANUP=true # TODO: Make this actually do something lol
 TRANSFORM="raw"
 SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
+REGION="cb"
 
 Help() {
-	echo "Usage: main.sh --mode [heatmap|violin] --region [cb | dien] --input-file FILE --output-dir DIR [options]"
+	echo "Usage: main.sh --mode [heatmap|violin] --input-file FILE --output-dir DIR [options]"
 
 	echo ""
 	echo "  --mode               heatmap or violin"
-	echo "  --region             which region of the Allen Brain Cell Atlas do you wish to query: cb (cerebellum) or dien (diencephalon)"
+	echo "  --region             which ABC Atlas region. Currently only cerebellum ("cb") is supported (default)"
 	echo "  --input-file         list of genes from bulk RNA-seq experiment"
 	echo "  --output-dir         where results go"
 	echo "  --all-genes          path to full gene list for reference (default: $ALL_GENES)"
