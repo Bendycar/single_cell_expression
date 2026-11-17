@@ -144,8 +144,6 @@ def load_atlas_genes(abc_cache_path, species):
     Output:
         - genes: List, full atlas gene symbol list read from the ABC Atlas gene metadata at runtime.
 
-    Replaces the previous static genes.csv (--all_genes) input: the full atlas gene list is now read directly
-    from the cache each run, so there is no separate gene file to keep in sync with the atlas.
     """
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
@@ -272,7 +270,6 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     
     cells_subset.to_csv("./data/cells_raw_subset.csv") # Not writing yet because we need to add metadata
     region_gene_data.to_csv("./data/expression_matrix_raw_subset.csv")
-    #gene.to_csv("./genes.csv", index = False) # I think this was left from when the Rscript needed the full genes file, but shouldn't need this now
 
     return cells_subset
 
@@ -359,13 +356,6 @@ def download_taxonomy(abc_cache_path, species):
 def get_args():
     parser = argparse.ArgumentParser(description="")
     parser.add_argument(
-        "-a",
-        "--all_genes",
-        help="Deprecated and ignored. The full atlas gene list is now loaded at runtime from the ABC Atlas cache. Kept only so existing wrapper scripts that still pass this flag do not error.",
-        type=str,
-        required=False,
-    )
-    parser.add_argument(
         "-g",
         "--gene_list",
         help="Directory of gene files, containing genes of interest in the first column. Accepted file types: xlsx, xls, xlsm, xlsb, txt, tsv, csv",
@@ -414,7 +404,7 @@ if __name__ == "__main__":
         genes_of_interest_path, output_dir
     )
 
-    # Step 1b: Load the full atlas gene list at runtime from the ABC Atlas cache (replaces the old genes.csv / --all_genes input).
+    # Step 1b: Load the full atlas gene list at runtime from the ABC Atlas cache.
     all_genes = load_atlas_genes(abc_cache_path, species)
 
     # Step 2: Count duplicate gene copies for reporting. Deduplication itself happens later in write_final_gene_list().

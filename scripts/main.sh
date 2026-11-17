@@ -1,7 +1,6 @@
 #!/bin/bash
 
 # Defaults
-ALL_GENES="/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/genes.csv"
 CLEANUP=true # TODO: Make this actually do something lol
 TRANSFORM="raw"
 SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
@@ -15,7 +14,6 @@ Help() {
 	echo "  --region             which ABC Atlas region. Currently only cerebellum ("cb") is supported (default)"
 	echo "  --input-file         list of genes from bulk RNA-seq experiment"
 	echo "  --output-dir         where results go"
-	echo "  --all-genes          path to full gene list for reference (default: $ALL_GENES)"
 	echo "  --transform          (heatmap only) log, percent, or raw (default: raw)"
 	echo "  --species            species of the input data: mouse or human (default: mouse)"
 }
@@ -27,7 +25,6 @@ while [[ $# -gt 0 ]]; do
 		--region)        REGION="$2";         shift 2 ;;
 		--input-file)        INPUT_FILE="$2";        shift 2 ;;
 		--output-dir)        OUTPUT_DIR="$2";        shift 2 ;;
-		--all-genes)         ALL_GENES="$2";         shift 2 ;;
 		--transform)         TRANSFORM="$2";         shift 2 ;;
 		--species)           SPECIES="$2";           shift 2 ;;
 		--help)              Help; exit 0 ;;
@@ -53,7 +50,6 @@ if [[ "$MODE" == "violin" ]]; then
 			"$REGION" \
 			"$OUTPUT_DIR" \
 			"$INPUT_FILE" \
-			"$ALL_GENES" \
 			"$SPECIES"
 
 elif [[ "$MODE" == "heatmap" ]]; then
@@ -61,7 +57,6 @@ elif [[ "$MODE" == "heatmap" ]]; then
 		$REGION \
 		$OUTPUT_DIR \
 		$INPUT_FILE \
-		$ALL_GENES \
 		$TRANSFORM \
 		$SPECIES
 else

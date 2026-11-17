@@ -12,7 +12,6 @@ source ~/.bashrc
 REGION="$1"
 OUTPUT_DIR="$2"
 GENES_OF_INTEREST="$3"
-ALL_GENES="$4"
 
 cd "$OUTPUT_DIR"
 
@@ -28,7 +27,6 @@ micromamba activate allen_brain # Need to remove this line if I'm sharing this b
 # Assuming the python script is never used outside the pipeline, which I think is a fair assumption 
 #
 python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/process_gene_list.py \
-	--all_genes "$ALL_GENES" \
 	--gene_list "$GENES_OF_INTEREST" \
 	--output_dir "$OUTPUT_DIR" \
 	--region "$REGION" 
