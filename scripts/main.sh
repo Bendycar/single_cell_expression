@@ -50,6 +50,7 @@ if [[ "$MODE" == "violin" ]]; then
 			"$REGION" \
 			"$OUTPUT_DIR" \
 			"$INPUT_FILE" \
+			"$TRANSFORM" \
 			"$SPECIES"
 
 elif [[ "$MODE" == "heatmap" ]]; then

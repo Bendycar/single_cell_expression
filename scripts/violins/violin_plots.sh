@@ -12,6 +12,8 @@ source ~/.bashrc
 REGION="$1"
 OUTPUT_DIR="$2"
 GENES_OF_INTEREST="$3"
+TRANSFORM="$4"
+SPECIES="$5"
 
 cd "$OUTPUT_DIR"
 
@@ -29,9 +31,10 @@ micromamba activate allen_brain # Need to remove this line if I'm sharing this b
 python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/process_gene_list.py \
 	--gene_list "$GENES_OF_INTEREST" \
 	--output_dir "$OUTPUT_DIR" \
-	--region "$REGION" 
+	--region "$REGION" \
+	--species "$SPECIES"
 
-export OPENSSL_CONF=/dev/null # webshot's bundled PhantomJS uses an old OpenSSL that fails to parse the system openssl.cnf; point it at an empty config so it falls back to defaults
+export OPENSSL_CONF=/dev/null 
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/plot_violins.R
 
 rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
