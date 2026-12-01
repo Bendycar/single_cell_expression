@@ -46,7 +46,7 @@ INPUT_FILE="$(realpath -m "$INPUT_FILE")"
 
 if [[ "$MODE" == "violin" ]]; then
 		sbatch --output="$OUTPUT_DIR/logs/violin_"$REGION".log" \
-			/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/violin_plots.sh \
+			/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/violin_plots.sh \
 			"$REGION" \
 			"$OUTPUT_DIR" \
 			"$INPUT_FILE" \
@@ -54,7 +54,7 @@ if [[ "$MODE" == "violin" ]]; then
 			"$SPECIES"
 
 elif [[ "$MODE" == "heatmap" ]]; then
-		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/heatmap_single_input.sh \
+		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/heatmap_single_input.sh \
 		$REGION \
 		$OUTPUT_DIR \
 		$INPUT_FILE \

@@ -28,14 +28,14 @@ micromamba activate allen_brain # Need to remove this line if I'm sharing this b
 # I might not really even need to pass in output dir for the python script at this point, since I just cd there and can make everything a relative path
 # Assuming the python script is never used outside the pipeline, which I think is a fair assumption 
 #
-python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/process_gene_list.py \
+python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/python/process_gene_list.py \
 	--gene_list "$GENES_OF_INTEREST" \
 	--output_dir "$OUTPUT_DIR" \
 	--region "$REGION" \
 	--species "$SPECIES"
 
 export OPENSSL_CONF=/dev/null 
-Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/violins/plot_violins.R
+Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/plot_violins.R
 
 rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
 printf "Total: " >> results/excluded_subclasses_report.csv # Add this later to the R code for simplicity

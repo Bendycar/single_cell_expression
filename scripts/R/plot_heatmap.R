@@ -4,7 +4,7 @@ library(pheatmap)
 library(ComplexHeatmap)
 library(viridis)
 library(heatmaply)
-source("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/heatmap/common.R")
+source("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/common.R")
 
 # Variant of the heatmap script that accepts a pre-subsetted expression matrix 
 # Also rewritten to work with only one input file
