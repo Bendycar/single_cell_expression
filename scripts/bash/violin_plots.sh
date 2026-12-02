@@ -34,8 +34,7 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 	--region "$REGION" \
 	--species "$SPECIES"
 
-export OPENSSL_CONF=/dev/null 
-Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/plot_violins.R
+Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/plot_violins.R "$TRANSFORM" "$REGION" "$SPECIES"
 
 rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
 printf "Total: " >> results/excluded_subclasses_report.csv # Add this later to the R code for simplicity

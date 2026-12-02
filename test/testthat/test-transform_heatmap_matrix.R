@@ -1,16 +1,16 @@
 test_that("raw returns the means unchanged", {
-  expect_identical(transform_raw_mean_counts(toy_means(), "raw"), toy_means())
+  expect_identical(transform_heatmap_matrix(toy_means(), "raw"), toy_means())
 })
 
 test_that("log is log1p of the means", {
-  logged <- transform_raw_mean_counts(toy_means(), "log")
+  logged <- transform_heatmap_matrix(toy_means(), "log")
   expect_equal(logged["GeneA", "Granule"], log(1 + 3))
   expect_equal(logged["GeneB", "Granule"], 0) # log1p(0) = 0
   expect_equal(logged, log1p(toy_means()))
 })
 
 test_that("percent is each gene's mean as a share of its total across cell types", {
-  pct <- transform_raw_mean_counts(toy_means(), "percent")
+  pct <- transform_heatmap_matrix(toy_means(), "percent")
 
   # GeneA: 3, 12, 1 out of 16  ->  18.75%, 75%, 6.25%
   expect_equal(unname(pct["GeneA", c("Granule", "Purkinje", "ODC")]), c(18.75, 75, 6.25))

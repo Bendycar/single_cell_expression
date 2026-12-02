@@ -14,7 +14,7 @@ Help() {
 	echo "  --region             which ABC Atlas region. Currently only cerebellum ("cb") is supported (default)"
 	echo "  --input-file         list of genes from bulk RNA-seq experiment"
 	echo "  --output-dir         where results go"
-	echo "  --transform          (heatmap only) log, percent, or raw (default: raw)"
+	echo "  --transform          log, percent (heatmap only), or raw (default: raw)"
 	echo "  --species            species of the input data: mouse or human (default: mouse)"
 }
 
@@ -45,7 +45,7 @@ INPUT_FILE="$(realpath -m "$INPUT_FILE")"
 # Launch pipeline
 
 if [[ "$MODE" == "violin" ]]; then
-		sbatch --output="$OUTPUT_DIR/logs/violin_"$REGION".log" \
+		sbatch --output="$OUTPUT_DIR/logs/violin_"$REGION"_"$TRANSFORM".log" \
 			/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/violin_plots.sh \
 			"$REGION" \
 			"$OUTPUT_DIR" \

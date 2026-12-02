@@ -73,6 +73,18 @@ toy_means <- function() {
   )
 }
 
+# Per-cell means of the toy data across all four genes (the violin data), worked out by hand.
+# c6 is unmapped, so it is dropped:
+#   c1 (2+0+0+1)/4 = 0.75    c2 (4+0+0+1)/4 = 1.25    c3 (12+30+0+1)/4 = 10.75
+#   c4 (0+0+5+1)/4 = 1.5     c5 (2+0+5+1)/4 = 2
+toy_cell_means <- function() {
+  data.frame(
+    cell_label      = c("c1", "c2", "c3", "c4", "c5"),
+    mean_expression = c(0.75, 1.25, 10.75, 1.5, 2),
+    new_label       = c("Granule", "Granule", "Purkinje", "ODC", "ODC")
+  )
+}
+
 read_quiet <- function(path) read_csv(path, show_col_types = FALSE)
 
 # Turns a written heatmap CSV (gene column + one column per cell type) back into a matrix

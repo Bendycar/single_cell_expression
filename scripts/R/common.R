@@ -39,6 +39,7 @@ label_cells <- function(metadata, species, lookup, membership = NULL) {
 mean_counts_by_cell_type <- function(expression_matrix, cell_labels) {
   # Mean raw counts of each gene within each cell type
   # Returns a gene x cell type matrix (rows = genes, columns = cell types)
+  # This generates the heatmap dataframe
   cell_labels <- cell_labels %>% 
     filter(!is.na(new_label))
   expression_matrix %>%
@@ -51,7 +52,7 @@ mean_counts_by_cell_type <- function(expression_matrix, cell_labels) {
     as.matrix()
 }
 
-transform_raw_mean_counts <- function(mean_counts, transform) {
+transform_heatmap_matrix <- function(mean_counts, transform) {
   # Apply the given transformation to the gene x cell type matrix
   if (transform == "log") {
     heatmap_mat <- log1p(mean_counts)
@@ -70,6 +71,7 @@ plot_heatmap <- function(heatmap_mat, transform) {
   heatmap_colors <- c(colorRampPalette(c("white", "lightblue"))(30),
                       colorRampPalette(c("lightblue", "red"))(70))
   
+  heatmap_mat <- transform_heatmap_matrix(heatmap_mat, transform)
   if (transform == "log") {
     legend <- "Mean Expression, natural log"
     file_name <- "./figures/heatmap_log.pdf"
@@ -172,3 +174,71 @@ get_lookup_file <- function(species, region) {
   }
   lookup
 }
+
+mean_counts_by_cell <- function(expression_matrix, cell_labels) {
+  # Mean raw counts of all genes in the input list for each cell
+  # Returns a dataframe with columns cell_label, new_label (our custom cell types), mean_expression
+  # This gives the violin plot dataframe
+  cell_labels <- cell_labels %>% 
+    filter(!is.na(new_label)) %>%
+    select(cell_label, new_label)
+
+  cell_means <- expression_matrix %>% 
+    select(-cell_label) %>%
+    rowMeans() # Mean expression across all genes in this list, per cell
+
+  means_df <- data.frame(cell_label = expression_matrix$cell_label, mean_expression = cell_means) %>%
+    inner_join(cell_labels, by = "cell_label")
+
+  means_df
+}
+
+transform_violin_matrix <- function(violin_mat, transform) {
+  if (transform == "log") {
+    violin_mat <- violin_mat %>% 
+      mutate(mean_expression = log1p(mean_expression))
+  } else if (transform == "percent") {
+    stop("Only 'log' or 'raw' are valid transformations")
+    
+  } else {
+    violin_mat <- violin_mat
+  }
+  violin_mat # Return
+}
+
+plot_violins <- function(violin_mat, transform) {
+  violin_mat <- transform_violin_matrix(violin_mat, transform)
+  if (transform == "log") {
+    yaxis_label <- "Mean Expression, natural log"
+    html_file <- "./figures/violin_log.html"
+    violin_file <- "./results/violin_data_log.csv"
+  } else if (transform == "percent") {
+    stop("Only 'log' or 'raw' are valid transformations")
+  } else {
+    yaxis_label <- "Mean Expression, raw counts"
+    html_file <- "./figures/violin_raw.html"
+    violin_file <- "./results/violin_data_raw.csv"
+  }
+
+  fig <- plot_ly(
+    data = violin_mat,
+    x = ~new_label,
+    y = ~mean_expression,
+    type = "violin",
+    box = list(visible = TRUE),
+    meanline = list(visible = TRUE),
+    color = ~new_label,
+    points = FALSE,
+    colors = "Set2"
+  ) %>%
+    layout(
+      xaxis = list(title = "Cell Type"),
+      yaxis = list(title = yaxis_label, rangemode = "nonnegative"),
+      showlegend = TRUE
+    ) %>%
+    config(displayModeBar = FALSE)
+
+  write_csv(violin_mat, violin_file)
+  saveWidget(as_widget(fig), html_file, selfcontained = FALSE)
+}
+

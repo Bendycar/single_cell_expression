@@ -1,5 +1,5 @@
 # Integration tests: run the heatmap function chain end to end
-#   filter_low_expression -> label_cells -> mean_counts_by_cell_type -> transform_raw_mean_counts
+#   filter_low_expression -> label_cells -> mean_counts_by_cell_type -> transform_heatmap_matrix
 # using the real mouse lookup table from lookup_tables/.
 
 real_mouse_lookup <- function() {
@@ -10,7 +10,7 @@ run_chain <- function(expression, metadata, lookup, transform, min_expression = 
   expression <- filter_low_expression(expression, min_expression)
   cell_labels <- label_cells(metadata, "mouse", lookup)
   mean_counts <- mean_counts_by_cell_type(expression, cell_labels)
-  transform_raw_mean_counts(mean_counts, transform)
+  transform_heatmap_matrix(mean_counts, transform)
 }
 
 # ---- Hand-checked run through the whole chain with the real lookup table ----
@@ -79,4 +79,21 @@ test_that("reports for the hand-checked run count the unmapped cell", {
   excluded <- read_quiet("results/excluded_subclasses_report.csv")
   expect_equal(excluded$original_label, "318 Astro-NT NN")
   expect_equal(excluded$n_excluded, 1)
+})
+
+# ---- Violin chain on the same hand-checked data ----
+#   filter_low_expression -> label_cells -> mean_counts_by_cell -> transform_violin_matrix
+# After the filter only GeneA and GeneB remain, so each cell's mean is (GeneA + GeneB) / 2:
+#   g1 0.5, g2 1.5 (Granule);  p1 9 (Purkinje);  d1 2, d2 5 (both merged into DCN);  x1 dropped
+
+test_that("violin chain matches the hand calculation, including the merged DCN label", {
+  local_run_dir()
+  expect_output(expression <- filter_low_expression(hand_expression(), 10))
+  cell_labels <- label_cells(hand_metadata(), "mouse", real_mouse_lookup())
+  violin_df <- mean_counts_by_cell(expression, cell_labels) %>% arrange(cell_label)
+
+  expect_equal(violin_df$cell_label, c("d1", "d2", "g1", "g2", "p1"))
+  expect_equal(violin_df$new_label, c("DCN", "DCN", "Granule", "Granule", "Purkinje"))
+  expect_equal(violin_df$mean_expression, c(2, 5, 0.5, 1.5, 9))
+  expect_equal(transform_violin_matrix(violin_df, "log")$mean_expression, log1p(c(2, 5, 0.5, 1.5, 9)))
 })
