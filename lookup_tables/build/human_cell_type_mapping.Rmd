@@ -126,8 +126,9 @@ cell_labels <- human_metadata %>%
             by = "cluster_alias") %>%
   left_join(cluster_annotation %>% select(`Cluster name`, new_label), by = "Cluster name")
 
-mouse_metadata <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/metadata.csv")
-mouse_lookup   <- read_csv("../cerebellum_sublcass_lookup_mouse.csv")
+mouse_metadata <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WMB-10X/20241115/views/cell_metadata_with_cluster_annotation.csv") %>%
+  filter(region_of_interest_acronym == "CB")
+mouse_lookup   <- read_csv("../cerebellum_subclass_lookup_mouse.csv")
 
 human_counts <- cell_labels %>% count(new_label, name = "Human")
 mouse_counts <- mouse_metadata %>%
@@ -178,6 +179,6 @@ cluster_annotation %>%
   filter(!is.na(new_label)) %>%
   transmute(cluster_name = `Cluster name`, new_label) %>%
   arrange(new_label, cluster_name) %>%
-  write_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_human_cluster_lookup.csv")
+  write_csv("../cerebellum_human_cluster_lookup.csv")
 ```
 
