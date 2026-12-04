@@ -167,7 +167,7 @@ get_lookup_file <- function(species, region) {
     lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_human_cluster_lookup.csv")
   } else {
     if (region == "cb") {
-      lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_subclass_lookup.csv")
+      lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_subclass_lookup_mouse.csv")
     } else if (region == "dien") {
       lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/diencephalon/diencephalon_subclass_lookup.csv")
     }

@@ -1,0 +1,19 @@
+kozareva_label,n_cells,top_allen_subclass,n_top,purity
+Granule,477176,314 CB Granule Glut,477102,100.0%
+Molecular layer interneuron 1 (MLI1),32716,311 CBX MLI Megf11 Gaba,32697,99.9%
+Bergmann,17498,316 Bergmann NN,17490,100.0%
+Astrocyte,16717,317 Astro-CB NN,16597,99.3%
+Purkinje,16634,313 CBX Purkinje Gaba,16634,100.0%
+Oligodendrocyte (ODC),13363,327 Oligo NN,13352,99.9%
+Molecular layer interneuron 2 (MLI2),10608,312 CBX MLI Cdh22 Gaba,10323,97.3%
+Endothelial stalk,6142,333 Endo NN,6134,99.9%
+Fibroblast,5333,330 VLMC NN,5320,99.8%
+Golgi,3989,310 CBX Golgi Gly-Gaba,3437,86.2%
+Purkinje layer interneuron (PLI),2443,309 CB PLI Gly-Gaba,2410,98.6%
+Endothelial mural,2271,331 Peri NN,2194,96.6%
+Oligodendrocyte precursor cell (OPC),2121,326 OPC NN,1617,76.2%
+Unipolar brush cell (UBC),1613,315 DCO UBC Glut,1610,99.8%
+Microglia,1296,334 Microglia NN,1286,99.2%
+Choroid,591,325 CHOR NN,591,100.0%
+Macrophage,280,335 BAM NN,278,99.3%
+Ependymal,243,323 Ependymal NN,237,97.5%

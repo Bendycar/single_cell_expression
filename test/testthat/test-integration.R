@@ -3,7 +3,7 @@
 # using the real mouse lookup table from lookup_tables/.
 
 real_mouse_lookup <- function() {
-  read_quiet(file.path(repo_root, "lookup_tables", "cerebellum_subclass_lookup.csv"))
+  read_quiet(file.path(repo_root, "lookup_tables", "cerebellum_subclass_lookup_mouse.csv"))
 }
 
 run_chain <- function(expression, metadata, lookup, transform, min_expression = 10) {

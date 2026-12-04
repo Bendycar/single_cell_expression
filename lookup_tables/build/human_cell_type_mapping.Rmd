@@ -1,0 +1,183 @@
+---
+title: "Human cell-type mapping"
+output:
+  html_document: 
+    code_folding: "hide"
+    message: FALSE
+    warning: FALSE
+  pdf_document: default
+date: "2026-07-17"
+---
+```{r, message = FALSE, warning = FALSE}
+library(tidyverse)
+library(stringr)
+library(knitr)
+```
+The organizational structure of the Allen Institute Human Atlas varies from the mouse atlas in a number of ways.
+
+Most significantly, they do not directly provide the same cluster annotations that we were using for our mouse data. Instead, only provide a cluster alias (numbers 0-3313), which correspond to very uninformative cluster names like "URL_310_15". However, the authors of the paper published a more detail annotation file on GitHub:
+
+https://github.com/linnarsson-lab/adult-human-brain/blob/main/tables/cluster_annotation.xlsx
+
+I saved this file at shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/human_cluster_annotation.csv
+
+```{r message = FALSE}
+cluster_annotation <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/human_cluster_annotation.csv")
+human_metadata <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WHB-10Xv3/20241115/cell_metadata.csv") %>%
+  filter(anatomical_division_label == "Cerebellum")
+cluster_membership <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas/metadata/WHB-taxonomy/20240330/cluster_to_cluster_annotation_membership.csv")
+```
+
+
+So for each cell, I have to use the following three files:
+
+  - cell_metadata.csv (human_metadata) to associate each individual cell to its cluster alias
+  - cluster_to_cluster_annotation_membership.csv (cluster_membership) to associate the cluster alias with the appropriate cluster_annotation_term_name
+  - human_cluster_annotation.csv (cluster_annotation), described above to associate the cluster_annotation_term_name (which perfectly matches the `Cluster name` column in cluster_annotation) with a more descriptive label.
+  
+This join allows us to pull out cluster ontologies from various levels of detail to match our mouse cell type annotations
+
+The annotation file has the following columns:
+
+```{r}
+knitr::kable(data.frame(Column = colnames(cluster_annotation)))
+```
+
+"Cluster" is the column that perfectly matches the metadata files we already have. In other words, this is the key we will be using to translate into more interpretable labels. Currently, it contains 462 unique names like "OPC_36" that we would like to translate to more readable names that match our existing mouse labels. Of the remaining columns, I think we have three logical places to look for cluster annotations: "Class auto-annotation", "Subtype auto-annotation", and "Supercluster". These columns have the following values (note that these are not matched with eachother):
+
+```{r}
+cols <- c("Supercluster", "Class auto-annotation", "Subtype auto-annotation")
+vals <- lapply(cols, function(col) sort(unique(na.omit(cluster_annotation[[col]]))))
+n <- max(lengths(vals))
+level_table <- as.data.frame(lapply(vals, function(x) c(as.character(x), rep("", n - length(x)))))
+
+knitr::kable(level_table,
+             col.names = sprintf("%s (%d)", c("Supercluster", "Class", "Subtype"), lengths(vals)))
+```
+
+From this set of annotations, I propose the following "best matches" to our mouse labels:
+
+```{r}
+mouse_equiv <- tibble::tribble(
+  ~our_label,                               ~human_equivalent,  ~source_column,
+  "Granule",                                "CB-GRAN",          "Subtype auto-annotation",
+  "Molecular layer interneuron 1 (MLI1)",   "CB-MolLayerInt1",  "Subtype auto-annotation",
+  "Molecular layer interneuron 2 (MLI2)",   "CB-MolLayerInt2",  "Subtype auto-annotation",
+  "Golgi",                                  "CB-GranLayerInt",  "Subtype auto-annotation",
+  "Purkinje layer interneuron (PLI)",       "CB-PurkLayerInt",  "Subtype auto-annotation",
+  "Purkinje",                               "CB-PURK",          "Subtype auto-annotation",
+  "Unipolar brush cell (UBC)",              "UBC",              "Subtype auto-annotation",
+  "Bergmann",                               "Bergmann glia",    "Supercluster",
+  "Astrocyte",                              "ASTRO",            "Class auto-annotation",
+  "Oligodendrocyte (ODC)",                  "OLIGO",            "Class auto-annotation",
+  "Oligodendrocyte precursor cell (OPC)",   "OPC",              "Class auto-annotation",
+  "Microglia",                              "MGL",              "Class auto-annotation",
+  "Macrophage",                             "MAC",              "Class auto-annotation",
+  "Ependymal",                              "EPEN",             "Class auto-annotation",
+  "Choroid",                                "CHRP",             "Class auto-annotation",
+  "Fibroblast",                             "FIB",              "Class auto-annotation",
+  "Endothelial stalk",                      "ENDO",             "Class auto-annotation",
+  "Endothelial mural",                      "PER",              "Class auto-annotation",
+  "DCN Gabaergic",                          NA,                 NA,
+  "DCN Glutaminergic",                      NA,                 NA
+)
+knitr::kable(mouse_equiv, col.names = c("Our label", "Closest human equivalent", "Source column"))
+```
+
+```{r}
+cluster_annotation <- cluster_annotation %>% mutate(new_label = case_when(
+  # Cerebellar neurons use subtype
+  `Subtype auto-annotation` == "CB-GRAN"          ~ "Granule",
+  `Subtype auto-annotation` == "CB-MolLayerInt1"  ~ "MLI1",
+  `Subtype auto-annotation` == "CB-MolLayerInt2"  ~ "MLI2",
+  `Subtype auto-annotation` == "CB-GranLayerInt"  ~ "Golgi",
+  `Subtype auto-annotation` == "CB-PurkLayerInt"  ~ "PLI",
+  #`Subtype auto-annotation` == "CB-PURK"          ~ "Purkinje",
+  `Subtype auto-annotation` == "UBC"              ~ "UBC",
+  # Bergmann glia only separable at Supercluster (its Class is ASTRO)
+  Supercluster == "Bergmann glia"                 ~ "Bergmann",
+  # Everything else non-neuronal and uses class
+  `Class auto-annotation` == "ASTRO"              ~ "Astrocyte",
+  # COP has Class OLIGO, so catch by name before ODC
+  str_detect(`Cluster name`, "^COP_")             ~ "COP",
+  `Class auto-annotation` == "OLIGO"              ~ "ODC",
+  `Class auto-annotation` == "OPC"                ~ "OPC",
+  `Class auto-annotation` == "MGL"                ~ "Microglia",
+  `Class auto-annotation` == "MAC"                ~ "Macrophage",
+  `Class auto-annotation` == "EPEN"               ~ "Ependymal",
+  `Class auto-annotation` == "CHRP"               ~ "Choroid",
+  `Class auto-annotation` == "FIB"                ~ "Fibroblast",
+  `Class auto-annotation` == "ENDO"               ~ "Endothelial stalk",
+  `Class auto-annotation` == "PER"                ~ "Endothelial mural"
+))
+```
+
+Now each cell in the human atlas can be assigned our mouse equivalent label through the following process:
+
+cluster_alias -> cluster_annotation_term_name -> (subtype, class, or supercluster) -> manual matching by name.
+
+This gives the following number of cells in each type, for the human as well as mouse atlas for comparison:
+
+```{r message=FALSE}
+cell_labels <- human_metadata %>%
+  left_join(cluster_membership %>%
+              filter(cluster_annotation_term_set_name == "cluster") %>%
+              select(cluster_alias, `Cluster name` = cluster_annotation_term_name) %>% distinct(),
+            by = "cluster_alias") %>%
+  left_join(cluster_annotation %>% select(`Cluster name`, new_label), by = "Cluster name")
+
+mouse_metadata <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/metadata.csv")
+mouse_lookup   <- read_csv("../cerebellum_sublcass_lookup_mouse.csv")
+
+human_counts <- cell_labels %>% count(new_label, name = "Human")
+mouse_counts <- mouse_metadata %>%
+  left_join(mouse_lookup, by = c("subclass" = "allen_subclass")) %>%
+  count(new_label, name = "Mouse")
+
+full_join(mouse_counts, human_counts, by = "new_label") %>%
+  arrange(desc(Mouse)) %>%
+  knitr::kable(col.names = c("Kozareva Label", "Mouse cells", "Human cells"),
+               format.args = list(big.mark = ","))
+```
+
+Note that I have added Committed Oligodendrocyte Precursor cells, per Jacen's suggestion, as these are annotated in the human data but not mouse. 
+
+The most striking findings are the fact that DCNs do not exist at all, and Purkinje cells barely exist (11 cells). With this small of a count, we likely cannot get a reliable estimate for gene expression in Purkinje neurons using this dataset.
+
+
+
+Breaking down the cells that did not receive one of our labels:
+
+```{r message=FALSE}
+cell_labels %>%
+  filter(is.na(new_label)) %>%
+  left_join(cluster_annotation %>%
+              select(`Cluster name`, `Subtype auto-annotation`, `Class auto-annotation`, Supercluster),
+            by = "Cluster name") %>%
+  count(Supercluster, `Class auto-annotation`, `Subtype auto-annotation`, name = "number_of_cells") %>%
+  arrange(desc(number_of_cells)) %>%
+  knitr::kable(col.names = c("Supercluster", "Class", "Subtype", "Number of cells"),
+               format.args = list(big.mark = ","))
+```
+
+The mouse atlas equivalent:
+
+```{r message=FALSE}
+mouse_metadata %>%
+  left_join(mouse_lookup, by = c("subclass" = "allen_subclass")) %>%
+  filter(is.na(new_label)) %>%
+  count(class, subclass, name = "number_of_cells") %>%
+  arrange(desc(number_of_cells)) %>%
+  knitr::kable(col.names = c("Class", "Subclass", "Number of cells"))
+```
+
+I personally cannot find any "hidden" Purkinje cells. I will need to investigate similar enrichment pipelines to see if using 11 cells is at all justifiable for human analyses.
+```{r}
+## Writing lookup csv, the final result of this investigation
+cluster_annotation %>%
+  filter(!is.na(new_label)) %>%
+  transmute(cluster_name = `Cluster name`, new_label) %>%
+  arrange(new_label, cluster_name) %>%
+  write_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/cerebellum/cerebellum_human_cluster_lookup.csv")
+```
+
