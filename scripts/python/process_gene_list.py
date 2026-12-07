@@ -308,7 +308,7 @@ def get_args():
     parser.add_argument(
         "-r",
         "--region",
-        help="Brain region you are querying -- cerebellum or diencephalon",
+        help="Brain region you are querying -- currently only cerebellum is supported",
         type=str,
         required=True,
     )
@@ -361,7 +361,7 @@ if __name__ == "__main__":
     )
 
     # Step 7: New in this version, we process the Allen Brain Cell Atlas at runtime to produce an expression matrix that contains only genes of interest
-    # This way, the Rscript only has to load the genes we care about, rather than the whole massive diencephalon database
+    # This way, the Rscript only has to load the genes we care about
     cells = subset_matrix(cleaned_genes, abc_cache_path, region, species)
 
     # Step 8: Also using ABC Atlas to add metadata information to cells.csv, producing a new metadata.csv

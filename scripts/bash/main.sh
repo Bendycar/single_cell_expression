@@ -43,6 +43,7 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 [[ -z "$MODE" ]]              && error "--mode required"
 [[ -z "$OUTPUT_DIR" ]]        && error "--output-dir required"
 [[ -z "$INPUT_FILE" ]] && error "--input-file required"
+[[ "$CLEANUP" == true || "$CLEANUP" == false ]] || error "--cleanup must be true or false (or omitted)"
 
 OUTPUT_DIR="$(realpath -m "$OUTPUT_DIR")"
 INPUT_FILE="$(realpath -m "$INPUT_FILE")"
@@ -63,11 +64,11 @@ if [[ "$MODE" == "violin" ]]; then
 
 elif [[ "$MODE" == "heatmap" ]]; then
 		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/heatmap_single_input.sh \
-		$REGION \
-		$OUTPUT_DIR \
-		$INPUT_FILE \
-		$TRANSFORM \
-		$SPECIES \
+		"$REGION" \
+		"$OUTPUT_DIR" \
+		"$INPUT_FILE" \
+		"$TRANSFORM" \
+		"$SPECIES" \
 		"$CLEANUP" \
 		"$MIN_EXPRESSION"
 else
