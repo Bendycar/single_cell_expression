@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Defaults
-CLEANUP=true # TODO: Make this actually do something lol
+CLEANUP=true
 TRANSFORM="raw"
 SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
 REGION="cb"
@@ -51,7 +51,8 @@ if [[ "$MODE" == "violin" ]]; then
 			"$OUTPUT_DIR" \
 			"$INPUT_FILE" \
 			"$TRANSFORM" \
-			"$SPECIES"
+			"$SPECIES" \
+			"$CLEANUP"
 
 elif [[ "$MODE" == "heatmap" ]]; then
 		sbatch --output="$OUTPUT_DIR/logs/heatmap_"$REGION"_"$TRANSFORM".log" /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/heatmap_single_input.sh \
@@ -59,7 +60,8 @@ elif [[ "$MODE" == "heatmap" ]]; then
 		$OUTPUT_DIR \
 		$INPUT_FILE \
 		$TRANSFORM \
-		$SPECIES
+		$SPECIES \
+		"$CLEANUP"
 else
 	error "--mode must be 'heatmap' or 'violin'"
 fi

@@ -14,6 +14,7 @@ OUTPUT_DIR="$2"
 GENES_OF_INTEREST="$3"
 TRANSFORM="$4"
 SPECIES="$5"
+CLEANUP="$6"
 
 cd "$OUTPUT_DIR"
 
@@ -36,4 +37,5 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/plot_violins.R "$TRANSFORM" "$REGION" "$SPECIES"
 
-rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
+if "$CLEANUP"; then
+	rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
