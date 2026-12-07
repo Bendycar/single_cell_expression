@@ -147,7 +147,14 @@ write_output_reports <- function(cell_labels) {
     count(original_label, name = "n_excluded") %>%
     mutate(pct_of_total = round(100 * n_excluded / total_cells, 2)) %>%
     arrange(desc(n_excluded))
-  
+
+  exclusion_total <- tibble(
+    original_label = "Total",
+    n_excluded = sum(exclusion_report$n_excluded),
+    pct_of_total = round(100 * sum(exclusion_report$n_excluded) / total_cells, 2)
+  )
+  exclusion_report <- bind_rows(exclusion_report, exclusion_total)
+
   write_csv(exclusion_report, "./results/excluded_subclasses_report.csv")
   write_csv(subclass_report, "./results/subclass_breakdown.csv")
   
@@ -169,7 +176,7 @@ get_lookup_file <- function(species, region) {
     if (region == "cb") {
       lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/cerebellum_subclass_lookup_mouse.csv")
     } else if (region == "dien") {
-      lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/diencephalon/diencephalon_subclass_lookup.csv")
+      lookup <- read_csv("/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/lookup_tables/diencephalon_subclass_lookup_mouse.csv")
     }
   }
   lookup

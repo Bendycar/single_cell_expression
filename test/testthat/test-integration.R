@@ -77,8 +77,8 @@ test_that("reports for the hand-checked run count the unmapped cell", {
   local_run_dir()
   write_output_reports(label_cells(hand_metadata(), "mouse", real_mouse_lookup()))
   excluded <- read_quiet("results/excluded_subclasses_report.csv")
-  expect_equal(excluded$original_label, "318 Astro-NT NN")
-  expect_equal(excluded$n_excluded, 1)
+  expect_equal(excluded$original_label, c("318 Astro-NT NN", "Total"))
+  expect_equal(excluded$n_excluded, c(1, 1))
 })
 
 # ---- Violin chain on the same hand-checked data ----
