@@ -312,25 +312,6 @@ def add_metadata(cells_csv, abc_cache_path, species):
     
     metadata_subset.to_csv("./data/metadata.csv", index = False)
 
-def TODO_fix_lateradd_metadata(cells, abc_cache_path):
-    # This doesn't need region because it loads all metadata then merges on the cells found in subset matrix
-
-    download_base = Path(abc_cache_path)
-    abc_cache = AbcProjectCache.from_cache_dir(download_base)
-    
-    meta = abc_cache.get_metadata_dataframe(
-        directory="WMB-10X", file_name="cell_metadata_with_cluster_annotation"
-    )
-    # cell.set_index("cell_label", inplace=True)
-    
-    cells_with_metadata = pd.merge(cells.reset_index(), meta, on = "cell_label") # Resetting index because merge needs to be on columns
-    
-    columns_of_interest = ["cell_label", "brain_section_label", "region_of_interest_acronym", "dataset_label", "cluster_alias", "neurotransmitter", "class", "subclass", "supertype", "cluster"]
-    
-    metadata = cells_with_metadata[columns_of_interest]
-    
-    metadata.to_csv("./data/metadata.csv", index = False)
-
 def download_taxonomy(abc_cache_path, species):
     """
     Input:

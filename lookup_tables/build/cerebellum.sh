@@ -11,6 +11,7 @@
 source ~/.bashrc
 micromamba activate allen_brain
 
+python download_mapping_files.py
 python map_kozareva_cerebellum.py
 python compare_kozareva_cerebellum.py
 
