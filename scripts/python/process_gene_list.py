@@ -10,7 +10,7 @@ from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
 # Processes each list independently and creates separate output directories for each one
 
 abc_cache_path = f"/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas" # Hardcoding for now, but should be a command line input eventually
-abc_manifest = "releases/20260711/manifest.json" # Pinned ABC Atlas release, so a new Allen release can't change results without us choosing to update
+abc_manifest = "releases/20260711/manifest.json" 
 
 def count_duplicates(genes_of_interest):
     """
@@ -241,7 +241,7 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
         raise Exception("Region must be one of 'cb' or 'dien' (cerebellum or diencephalon)")
 
     cells_subset = cell[cell[roi].isin(regions)]
-    gene_names = list(cleaned_genes) # Selecting only genes we care about for this run 
+    gene_names = gene.loc[gene["gene_symbol"].str.lower().isin([g.lower() for g in cleaned_genes]), "gene_symbol"].tolist() # Selecting only genes we care about for this run
     
     # Below lines taken from: https://alleninstitute.github.io/abc_atlas_access/notebooks/general_accessing_10x_snRNASeq_tutorial.html
     region_gene_data = get_gene_data(
@@ -253,7 +253,7 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
         chunk_size = 1024
     )
     region_gene_data = region_gene_data[pd.notna(region_gene_data[region_gene_data.columns[0]])]
-    region_gene_data = region_gene_data.groupby(region_gene_data.columns, axis=1).sum() #Allen database has multiple ensembl IDs mapping to single gene name -- this collapses them
+    region_gene_data = region_gene_data.T.groupby(level=0).sum().T #Allen database has multiple ensembl IDs mapping to single gene name -- this collapses them
     
     
     cells_subset.to_csv("./data/cells_raw_subset.csv") # Not writing yet because we need to add metadata
