@@ -18,6 +18,7 @@ Help() {
 	echo "  --transform          log, percent (heatmap only), or raw (default: raw)"
 	echo "  --species            species of the input data: mouse or human (default: mouse)"
 	echo "  --min-expression     remove genes with fewer total counts than this across all cells (default: 10)"
+	echo "  --cleanup     delete the large expression matrix after running. Default true, only set to false if debugging"
 }
 
 # Verify this 
@@ -30,6 +31,7 @@ while [[ $# -gt 0 ]]; do
 		--transform)         TRANSFORM="$2";         shift 2 ;;
 		--species)           SPECIES="$2";           shift 2 ;;
 		--min-expression)    MIN_EXPRESSION="$2";    shift 2 ;;
+		--cleanup)    	CLEANUP="$2";    shift 2 ;;
 		--help)              Help; exit 0 ;;
 		*) echo "Unknown option: $1"; exit 1 ;;
 	esac
@@ -44,6 +46,7 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 
 OUTPUT_DIR="$(realpath -m "$OUTPUT_DIR")"
 INPUT_FILE="$(realpath -m "$INPUT_FILE")"
+mkdir -p "$OUTPUT_DIR"/logs
 
 # Launch pipeline
 

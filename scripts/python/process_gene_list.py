@@ -10,6 +10,7 @@ from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
 # Processes each list independently and creates separate output directories for each one
 
 abc_cache_path = f"/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/data/abc_atlas" # Hardcoding for now, but should be a command line input eventually
+abc_manifest = "releases/20260711/manifest.json" # Pinned ABC Atlas release, so a new Allen release can't change results without us choosing to update
 
 def count_duplicates(genes_of_interest):
     """
@@ -147,6 +148,7 @@ def load_atlas_genes(abc_cache_path, species):
     """
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    abc_cache.load_manifest(abc_manifest)
     if species == "mouse":
         directory = "WMB-10X"
     elif species == "human":
@@ -212,6 +214,7 @@ def write_final_gene_list(genes_of_interest, not_found, output_dir):
 def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    abc_cache.load_manifest(abc_manifest)
     if species == "mouse":
         directory = "WMB-10X"
         roi = "region_of_interest_acronym"
@@ -224,23 +227,8 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     cell = abc_cache.get_metadata_dataframe(directory=directory, file_name="cell_metadata")
     cell.set_index("cell_label", inplace=True)
     
-    matrices = cell.groupby(["dataset_label", "feature_matrix_label"])[
-        ["library_label"]
-    ].count()
-    matrices.columns = ["cell_count"]
-    
     gene = abc_cache.get_metadata_dataframe(directory=directory, file_name="gene")
     # gene.set_index("gene_symbol")
-    
-    
-    print(f"Manifest:\n {abc_cache.current_manifest}")
-    print(f"Cells:\n {cell.head()}")
-    print(f"Number of Cells:\n {len(cell)}")
-    print(f"Genes:\n {gene.head()}")
-    print(f"Number of Genes:\n {len(gene)}")
-    print(f"Matrices:\n {matrices}")
-    print(f"Matrix indices:\n {matrices.index}")
-    print(f"Cell columns: {cell.columns}")
     
     if region == "dien":
         regions = ["HY", "LSX", "MB", "P", "PAL", "sAMY", "STRd", "STRv", "TH"] 
@@ -273,15 +261,17 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
 
     return cells_subset
 
-def add_metadata(cells_csv, abc_cache_path, species):
+def add_metadata(cells_df, abc_cache_path, species):
 
-    cells = cells_csv.reset_index() # Needed so the merge works
+    download_base = Path(abc_cache_path)
+    abc_cache = AbcProjectCache.from_cache_dir(download_base)
+    abc_cache.load_manifest(abc_manifest)
+    cells = cells_df.reset_index() # Needed so the merge works
     if species == "human":
         cells_with_metadata = cells[["cell_label", "cluster_alias", "anatomical_division_label"]]
+        abc_cache.get_metadata_path(directory="WHB-taxonomy", file_name="cluster_to_cluster_annotation_membership")
 
     elif species == "mouse":
-        download_base = Path(abc_cache_path)
-        abc_cache = AbcProjectCache.from_cache_dir(download_base)
         directory = "WMB-10X"
 
         cell_metadata = abc_cache.get_metadata_dataframe(
@@ -298,28 +288,6 @@ def add_metadata(cells_csv, abc_cache_path, species):
         raise Exception("Species must be one of 'human' or 'mouse'")
     
     cells_with_metadata.to_csv("./data/metadata.csv", index = False)
-
-def download_taxonomy(abc_cache_path, species):
-    """
-    Input:
-        - abc_cache_path: Str, path to the local ABC Atlas cache directory.
-        - species: Str, "mouse" or "human"
-
-    Output:
-        Just downloads the species-appropriate cluster taxonomy metadata to the local ABC Atlas cache.
-
-    Replaces download_tutorial.py, which I wanted to eliminate so people don't have to separately run these before the pipeline is setup
-    """
-    download_base = Path(abc_cache_path)
-    abc_cache = AbcProjectCache.from_cache_dir(download_base)
-    if species == "mouse":
-        directory = "WMB-taxonomy"
-    elif species == "human":
-        directory = "WHB-taxonomy"
-    else:
-        raise Exception("Species must be one of 'human' or 'mouse'")
-
-    abc_cache.get_directory_metadata(directory)
 
 def get_args():
     parser = argparse.ArgumentParser(description="")
@@ -361,11 +329,6 @@ if __name__ == "__main__":
     output_dir = args.output_dir
     region = args.region
     species = args.species
-
-    # Step 0: Download the taxonomy metadata
-    # This was previously down in some standalone download script (download_tutorial.py)
-    # Adding it to this script so those initial download scripts don't need to be run
-    download_taxonomy(abc_cache_path, species)
 
     # Step 1: Parse the input gene list. Also writes initial_input.csv to output_dir for validation.
     genes_of_interest = load_genes_of_interest(
