@@ -275,42 +275,29 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
 
 def add_metadata(cells_csv, abc_cache_path, species):
 
+    cells = cells_csv.reset_index() # Needed so the merge works
     if species == "human":
-        # Human metadata is gene-independent: the region's cells keyed by cluster_alias.
-        # cluster_alias is already in the base cell_metadata (written to cells_raw_subset.csv by
-        # subset_matrix), and the human taxonomy is resolved downstream in R via the cluster lookup,
-        # so we do NOT use the mouse-only cell_metadata_with_cluster_annotation view.
-        cells = pd.read_csv("./data/cells_raw_subset.csv")
-        cells[["cell_label", "cluster_alias", "anatomical_division_label"]].to_csv("./data/metadata.csv", index=False)
-        return
+        cells_with_metadata = cells[["cell_label", "cluster_alias", "anatomical_division_label"]]
 
-    download_base = Path(abc_cache_path)
-    abc_cache = AbcProjectCache.from_cache_dir(download_base)
-    if species == "mouse":
+    elif species == "mouse":
+        download_base = Path(abc_cache_path)
+        abc_cache = AbcProjectCache.from_cache_dir(download_base)
         directory = "WMB-10X"
-    elif species == "human":
-        directory = "WHB-10Xv3" # Need to check this
+
+        cell_metadata = abc_cache.get_metadata_dataframe(
+            directory=directory, file_name="cell_metadata_with_cluster_annotation"
+        )
+        
+        cells_with_metadata = pd.merge(cells, cell_metadata)
+        
+        columns_of_interest = ["cell_label", "brain_section_label", "region_of_interest_acronym", "dataset_label", "cluster_alias", "neurotransmitter", "class", "subclass", "supertype", "cluster"]
+        
+        cells_with_metadata = cells_with_metadata[columns_of_interest]
+
     else:
         raise Exception("Species must be one of 'human' or 'mouse'")
-
-    cell = abc_cache.get_metadata_dataframe(
-        directory=directory, file_name="cell_metadata_with_cluster_annotation"
-    )
-    # cell.set_index("cell_label", inplace=True)
     
-    diencephalon_cells = pd.read_csv(f"./data/cells_raw_subset.csv") # In the near future I should modify this to just use the data stored in memory, rather than loading a new csv
-    cells_with_metadata = pd.merge(diencephalon_cells, cell)
-    
-    print(f"All cells count: {len(cell)}")
-    print(f"Diencephalon cells count: {len(diencephalon_cells)}")
-    print(f"Merged cells count: {len(cells_with_metadata)}")
-    
-    
-    columns_of_interest = ["cell_label", "brain_section_label", "region_of_interest_acronym", "dataset_label", "cluster_alias", "neurotransmitter", "class", "subclass", "supertype", "cluster"]
-    
-    metadata_subset = cells_with_metadata[columns_of_interest]
-    
-    metadata_subset.to_csv("./data/metadata.csv", index = False)
+    cells_with_metadata.to_csv("./data/metadata.csv", index = False)
 
 def download_taxonomy(abc_cache_path, species):
     """
