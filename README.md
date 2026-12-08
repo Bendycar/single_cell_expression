@@ -49,6 +49,7 @@ The following arguments may be provided to main.sh:
     log: Log1p function applied to all raw counts. Should yield the same conclusions as the raw values, but simply compresses the range for better visualization in the case of outliers
     normalized: Log2(CPM+1) counts from the Allen Brain Cell Atlas. Differs from the log transformation because standard scRNA-seq normalization procedure is applied, which includes depth based correction
     percent: Raw counts across normalized gene-wise to add up to 100% across cell types. This allows us to compare the relative enrichment of genes on different orders of magnitude. This transformation is used for all heatmaps in the manuscript.
+```
 
 ### Outputs ###
 
