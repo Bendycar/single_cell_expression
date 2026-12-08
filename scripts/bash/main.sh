@@ -6,6 +6,7 @@ TRANSFORM="raw"
 SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
 REGION="cb"
 MIN_EXPRESSION=10 # Genes with fewer total counts than this across all cells are removed
+OUTPUT+DIR="." # Defaults to current directory
 
 Help() {
 	echo "Usage: main.sh --mode [heatmap|violin] --input-file FILE --output-dir DIR [options]"
@@ -14,7 +15,7 @@ Help() {
 	echo "  --mode               heatmap or violin"
 	echo "  --region             which ABC Atlas region. Currently only cerebellum ("cb") is supported (default)"
 	echo "  --input-file         list of genes from bulk RNA-seq experiment"
-	echo "  --output-dir         where results go"
+	echo "  --output-dir         where results go. Default: The current directory"
 	echo "  --transform          log, percent (heatmap only), or raw (default: raw)"
 	echo "  --species            species of the input data: mouse or human (default: mouse)"
 	echo "  --min-expression     remove genes with fewer total counts than this across all cells (default: 10)"
