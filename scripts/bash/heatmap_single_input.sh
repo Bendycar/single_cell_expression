@@ -24,7 +24,7 @@ mkdir -p ./results
 mkdir -p ./figures
 mkdir -p ./logs
 
-micromamba activate allen_brain # Need to remove this line if I'm sharing this because people may have conda 
+micromamba activate single_cell_expression # Need to remove this line if I'm sharing this because people may have conda 
 # Just make it clear in the documentation that you need to be in the proper environment before launching
 # Really the solution is to wrap this in nextflow or something which abstracts the environment thing
 
