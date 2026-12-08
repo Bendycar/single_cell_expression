@@ -9,7 +9,7 @@
 #SBATCH --output=cerebellum_mapping.log     # Standard output and error log
 
 source ~/.bashrc
-micromamba activate allen_brain
+micromamba activate single_cell_expression
 
 python download_mapping_files.py
 python map_kozareva_cerebellum.py
