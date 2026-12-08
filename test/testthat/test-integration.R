@@ -73,6 +73,28 @@ test_that("log chain matches the hand calculation", {
   expect_same_matrix(logged, log1p(hand_means()))
 })
 
+# ---- Normalized chain on the same hand-checked data ----
+# Stand-in normalized values are log2(count + 1). The filter still runs on raw counts, so GeneLow is dropped.
+# Cell-type values are the mean of the logged values:
+#   GeneA  Granule (log2 2 + log2 4)/2 = 1.5, Purkinje log2 9,  DCN (log2 5 + log2 1)/2
+#   GeneB  Granule 0,                         Purkinje log2 11, DCN (log2 1 + log2 11)/2
+
+test_that("normalized chain filters on raw counts and averages the normalized values", {
+  local_run_dir()
+  expect_output(filtered <- filter_low_expression(hand_expression(), 10))
+  normalized <- hand_expression() %>%
+    mutate(across(-cell_label, ~ log2(.x + 1))) %>%
+    select(all_of(colnames(filtered)))
+  cell_labels <- label_cells(hand_metadata(), "mouse", real_mouse_lookup())
+  result <- transform_heatmap_matrix(mean_counts_by_cell_type(normalized, cell_labels), "normalized")
+
+  expected <- matrix(c(1.5, log2(9), log2(5) / 2,
+                       0, log2(11), log2(11) / 2),
+                     nrow = 2, byrow = TRUE,
+                     dimnames = list(c("GeneA", "GeneB"), c("Granule", "Purkinje", "DCN")))
+  expect_same_matrix(result, expected)
+})
+
 test_that("reports for the hand-checked run count the unmapped cell", {
   local_run_dir()
   write_output_reports(label_cells(hand_metadata(), "mouse", real_mouse_lookup()))

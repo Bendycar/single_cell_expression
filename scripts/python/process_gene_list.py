@@ -2,6 +2,7 @@
 from collections import Counter
 from pathlib import Path
 import pandas as pd
+import numpy as np
 import argparse
 from abc_atlas_access.abc_atlas_cache.abc_project_cache import AbcProjectCache
 from abc_atlas_access.abc_atlas_cache.anndata_utils import get_gene_data
@@ -211,7 +212,7 @@ def write_final_gene_list(genes_of_interest, not_found, output_dir):
 
     return cleaned_genes
 
-def subset_matrix(cleaned_genes, abc_cache_path, region, species):
+def subset_matrix(cleaned_genes, abc_cache_path, region, species, transform):
     download_base = Path(abc_cache_path)
     abc_cache = AbcProjectCache.from_cache_dir(download_base)
     abc_cache.load_manifest(abc_manifest)
@@ -258,6 +259,19 @@ def subset_matrix(cleaned_genes, abc_cache_path, region, species):
     
     cells_subset.to_csv("./data/cells_raw_subset.csv") # Not writing yet because we need to add metadata
     region_gene_data.to_csv("./data/expression_matrix_raw_subset.csv")
+
+    if transform == "normalized":
+        region_log2_data = get_gene_data(
+            abc_atlas_cache=abc_cache,
+            all_cells=cells_subset,
+            all_genes=gene,
+            selected_genes=gene_names,
+            data_type = "log2",
+            chunk_size = 1024
+        )
+        region_log2_data = region_log2_data[pd.notna(region_log2_data[region_log2_data.columns[0]])]
+        region_log2_data = np.log2((2 ** region_log2_data - 1).T.groupby(level=0).sum().T + 1)
+        region_log2_data.to_csv("./data/expression_matrix_log2_subset.csv")
 
     return cells_subset
 
@@ -320,6 +334,14 @@ def get_args():
         required=False,
         default = "mouse" # Making mouse default just so I don't destroy all previous scripts
     )
+    parser.add_argument(
+        "-t",
+        "--transform",
+        help="Transformation applied in the R script -- raw, log, percent, or normalized. normalized also extracts the Allen log2(CPM+1) matrix",
+        type=str,
+        required=False,
+        default = "raw"
+    )
     return parser.parse_args()
 
 
@@ -329,6 +351,7 @@ if __name__ == "__main__":
     output_dir = args.output_dir
     region = args.region
     species = args.species
+    transform = args.transform
 
     # Step 1: Parse the input gene list. Also writes initial_input.csv to output_dir for validation.
     genes_of_interest = load_genes_of_interest(
@@ -362,7 +385,7 @@ if __name__ == "__main__":
 
     # Step 7: New in this version, we process the Allen Brain Cell Atlas at runtime to produce an expression matrix that contains only genes of interest
     # This way, the Rscript only has to load the genes we care about
-    cells = subset_matrix(cleaned_genes, abc_cache_path, region, species)
+    cells = subset_matrix(cleaned_genes, abc_cache_path, region, species, transform)
 
     # Step 8: Also using ABC Atlas to add metadata information to cells.csv, producing a new metadata.csv
     add_metadata(cells, abc_cache_path, species)

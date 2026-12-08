@@ -2,6 +2,10 @@ test_that("raw returns the means unchanged", {
   expect_identical(transform_heatmap_matrix(toy_means(), "raw"), toy_means())
 })
 
+test_that("normalized returns the means unchanged", {
+  expect_identical(transform_heatmap_matrix(toy_means(), "normalized"), toy_means())
+})
+
 test_that("log is log1p of the means", {
   logged <- transform_heatmap_matrix(toy_means(), "log")
   expect_equal(logged["GeneA", "Granule"], log(1 + 3))

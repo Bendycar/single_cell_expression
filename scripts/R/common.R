@@ -90,6 +90,15 @@ plot_heatmap <- function(heatmap_mat, transform) {
     legend_breaks <- c(0, 20, 40, 60, 80, 100)
     legend_labels <- as.character(legend_breaks)
     
+  } else if (transform == "normalized") {
+    legend <- "Mean Expression, log2(CPM+1)"
+    file_name <- "./figures/heatmap_normalized.pdf"
+    html_file <- "./figures/heatmap_normalized.html"
+    heatmap_file <- "./results/heatmap_data_normalized.csv"
+    color_breaks <- NA
+    legend_breaks <- NA
+    legend_labels <- NA
+
   } else {
     legend <- "Mean Expression, raw counts"
     file_name <- "./figures/heatmap_raw.pdf"
@@ -205,7 +214,7 @@ transform_violin_matrix <- function(violin_mat, transform) {
     violin_mat <- violin_mat %>% 
       mutate(mean_expression = log1p(mean_expression))
   } else if (transform == "percent") {
-    stop("Only 'log' or 'raw' are valid transformations")
+    stop("Only 'log', 'raw' or 'normalized' are valid transformations")
     
   } else {
     violin_mat <- violin_mat
@@ -220,7 +229,11 @@ plot_violins <- function(violin_mat, transform) {
     html_file <- "./figures/violin_log.html"
     violin_file <- "./results/violin_data_log.csv"
   } else if (transform == "percent") {
-    stop("Only 'log' or 'raw' are valid transformations")
+    stop("Only 'log', 'raw' or 'normalized' are valid transformations")
+  } else if (transform == "normalized") {
+    yaxis_label <- "Mean Expression, log2(CPM+1)"
+    html_file <- "./figures/violin_normalized.html"
+    violin_file <- "./results/violin_data_normalized.csv"
   } else {
     yaxis_label <- "Mean Expression, raw counts"
     html_file <- "./figures/violin_raw.html"

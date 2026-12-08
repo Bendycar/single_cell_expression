@@ -12,6 +12,10 @@ expression <- read_csv("./data/expression_matrix_raw_subset.csv") # Pre-subsette
 metadata <- read_csv("./data/metadata.csv")
 
 expression <- filter_low_expression(expression, min_expression)
+if (transform == "normalized") {
+  expression <- read_csv("./data/expression_matrix_log2_subset.csv") %>%
+    select(all_of(colnames(expression)))
+}
 membership <- get_membership_file(species)
 lookup <- get_lookup_file(species, region)
 cell_labels <- label_cells(metadata, species, lookup, membership) # One row per cell: cell_label, original_label, new_label (NA if unmapped)

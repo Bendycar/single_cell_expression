@@ -1,4 +1,4 @@
-for (transform in c("raw", "log", "percent")) {
+for (transform in c("raw", "log", "percent", "normalized")) {
   test_that(paste0("plot_heatmap writes the ", transform, " PDF and a CSV of the transformed matrix"), {
     local_run_dir()
     plot_heatmap(toy_means(), transform) # plot_heatmap applies the transform itself

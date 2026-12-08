@@ -34,10 +34,11 @@ python /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/
 	--gene_list "$GENES_OF_INTEREST" \
 	--output_dir "$OUTPUT_DIR" \
 	--region "$REGION" \
-	--species "$SPECIES"
+	--species "$SPECIES" \
+	--transform "$TRANSFORM"
 
 Rscript /network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/R/plot_violins.R "$TRANSFORM" "$REGION" "$SPECIES" "$MIN_EXPRESSION"
 
 if "$CLEANUP"; then
-	rm -f ./data/expression_matrix_raw_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
+	rm -f ./data/expression_matrix_raw_subset.csv ./data/expression_matrix_log2_subset.csv # Cleaning up so we don't accumulate a ton of big expression matrix files
 fi

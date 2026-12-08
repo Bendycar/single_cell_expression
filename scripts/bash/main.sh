@@ -6,7 +6,7 @@ TRANSFORM="raw"
 SPECIES="mouse" # Default to mouse so existing calls that omit --species keep working
 REGION="cb"
 MIN_EXPRESSION=10 # Genes with fewer total counts than this across all cells are removed
-OUTPUT+DIR="." # Defaults to current directory
+OUTPUT_DIR="." # Defaults to current directory
 
 Help() {
 	echo "Usage: main.sh --mode [heatmap|violin] --input-file FILE --output-dir DIR [options]"
@@ -16,7 +16,7 @@ Help() {
 	echo "  --region             which ABC Atlas region. Currently only cerebellum ("cb") is supported (default)"
 	echo "  --input-file         list of genes from bulk RNA-seq experiment"
 	echo "  --output-dir         where results go. Default: The current directory"
-	echo "  --transform          log, percent (heatmap only), or raw (default: raw)"
+	echo "  --transform          log, percent (heatmap only), normalized (Allen log2(CPM+1) values), or raw (default: raw)"
 	echo "  --species            species of the input data: mouse or human (default: mouse)"
 	echo "  --min-expression     remove genes with fewer total counts than this across all cells (default: 10)"
 	echo "  --cleanup     delete the large expression matrix after running. Default true, only set to false if debugging"
@@ -42,7 +42,6 @@ error() { Help; echo ""; echo "Error: $1"; exit 1; }
 
 # Check inputs
 [[ -z "$MODE" ]]              && error "--mode required"
-[[ -z "$OUTPUT_DIR" ]]        && error "--output-dir required"
 [[ -z "$INPUT_FILE" ]] && error "--input-file required"
 [[ "$CLEANUP" == true || "$CLEANUP" == false ]] || error "--cleanup must be true or false (or omitted)"
 

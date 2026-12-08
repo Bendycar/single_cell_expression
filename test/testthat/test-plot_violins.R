@@ -4,7 +4,7 @@ suppressPackageStartupMessages({
   library(htmlwidgets)
 })
 
-for (transform in c("raw", "log")) {
+for (transform in c("raw", "log", "normalized")) {
   test_that(paste0("plot_violins writes the ", transform, " HTML and a CSV of the transformed data"), {
     local_run_dir()
     plot_violins(toy_cell_means(), transform) # plot_violins applies the transform itself
@@ -20,5 +20,5 @@ for (transform in c("raw", "log")) {
 
 test_that("plot_violins rejects percent", {
   local_run_dir()
-  expect_error(plot_violins(toy_cell_means(), "percent"), "Only 'log' or 'raw'")
+  expect_error(plot_violins(toy_cell_means(), "percent"), "Only 'log', 'raw' or 'normalized'")
 })
