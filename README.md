@@ -1,12 +1,12 @@
-Gene expression violin plot pipeline
+Single cell expression pipeline
 Ben Carr, Shorrock Lab
-December 2025
+December 2026
 
 ### Background and Overview ###
 
 This is a pipeline for visualizing the expression of a set of genes derived from a bulk RNA-seq experiment in a single-cell reference atlas. This allows us to understand in which cell types dysregulated genes are highly expressed, allowing for further studies to isolate these cells for mechanistic interpretation. I first developed this pipeline for the paper "Dysregulation of RNA splicing as a rescuable hallmark of disease vulnerability in sinocerebellar ataxia type 3" (Emerson and Carr, 2026, in review). In this paper, we identified a set of dysregulated skipped exon events through alternative splicing analysis with rMATS for several datasets, in both human and mouse models. The use of this pipeline allowed us to identify cell types in which these genes are highly expressed, allowing for further investigation into the cell-type specific mechanisms of SCA pathology.
 
-Similar analyses can be easily performed with this pipeline. Currently, it comes ready with pre-built reference atlases for mouse and human cerebellum from the Allen Institute's Brain Cell Atlas (https://brain-map.org/bkp/explore/abc-atlas) with custom cell-type ontologies (see Lookup Tables below). Support for any given single-cell atlas in h5ad format is coming in a future version. 
+Similar analyses can be easily performed with this pipeline. Currently, it comes ready with pre-built reference atlases for mouse and human cerebellum from the Allen Institute's Brain Cell Atlas (https://brain-map.org/bkp/explore/abc-atlas) with custom cell-type ontologies (see Lookup Tables below). Support for any given single-cell atlas in h5ad format is coming in a future version, as well as a nextflow pipeline that will allow this to be run on any machine (currently only the UAlbany HPCC is supported).
 
 
 ### Getting Started ###
@@ -22,7 +22,7 @@ conda activate single_cell_expression
 
 ### Usage ###
 
-You should already have a genes of interest file produced from a bulk RNAseq analysis. This list can come from any source, such as an rMATS output, differential gene expression analysis, or manual selection. The only requires are as follows:
+You should already have a genes of interest file produced from a bulk RNAseq analysis. This list can come from any source, such as an rMATS output, differential gene expression analysis, or manual selection. The only requirements are as follows:
 
     - File type: csv, tsv, txt, xlsx, xls, xlsm, xlsb
     - Must contain one gene NAME (not Ensembl ID) per row (i.e Mbnl1)
@@ -31,12 +31,24 @@ You should already have a genes of interest file produced from a bulk RNAseq ana
 Note that only the first column of your input file is used -- any information contained in all other columns will be thrown out. 
 The pipeline is launched by calling scripts/bash/main.sh with the appropriate arguments outlined below.
 
+For an example script, see the following command taken from Emerson_Carr_2026/make_plots.sh:
+
+```
+/network/rit/lab/shorrock_lab/All-Sequencing-Data/shorrock_lab_pipelines/single_cell_expression/scripts/bash/main.sh \
+	--mode heatmap \
+	--region cb \
+	--input-file ./human_cerebellum/human_genes.csv \
+	--output-dir ./human_cerebellum \
+	--transform percent \
+	--species human
+```
+
 ### Arguments ###
 
 The following arguments may be provided to main.sh:
 
 ```
---mode: Required, must be one of "heatmap" or "violin". Determines the type of plot to be made. Heatmaps plot each gene as a row and each cell type as a column -- the data shown in each box is the counts of that gene in that cell type, after the given transformation is applied. Violin plots provide a summary of the overall gene set's enrichment in each cell type.
+--mode: Required, must be one of "heatmap" or "violin". Determines the type of plot to be made. Heatmaps plot each gene as a row and each cell type as a column -- the data shown in each box is the mean counts of that gene in that cell type, after the given transformation is applied. Violin plots provide a summary of the overall gene set's enrichment in each cell type.
 
 --region: Deprecated -- currently only the cerebellar region is supported. Diencephalon support may be added at a later date.
 
@@ -48,7 +60,15 @@ The following arguments may be provided to main.sh:
     raw: Raw counts from the Allen Brain Cell atlas. Heatmaps display each gene's mean count across all cells of a given cell type. Violins display the distribution of every cell's mean count across all genes in the input list.
     log: Log1p function applied to all raw counts. Should yield the same conclusions as the raw values, but simply compresses the range for better visualization in the case of outliers
     normalized: Log2(CPM+1) counts from the Allen Brain Cell Atlas. Differs from the log transformation because standard scRNA-seq normalization procedure is applied, which includes depth based correction
-    percent: Raw counts across normalized gene-wise to add up to 100% across cell types. This allows us to compare the relative enrichment of genes on different orders of magnitude. This transformation is used for all heatmaps in the manuscript.
+    percent: Each genes mean raw count per cell type, divided by its total across all cell types. This allows us to compare the relative enrichment of genes on different orders of magnitude. This transformation is used for all heatmaps in the manuscript (only works for heatmaps).
+
+--species: Default "mouse", must be one of "human" or "mouse". Describes the species of your samples of interest and the single cell atlas that will be used as reference.
+
+--min-expression: Default 10, genes with less than this number of counts across all cells will be removed. This just helps guard against misaligned reads that add noise.
+
+--cleanup: Default true, must be one of "true" or "false". If true, the expression matrices generated by this pipeline, which are often in the ballpark of ~20GB, are deleted to save disk space. 
+Probably only ever needed for troubleshooting.
+
 ```
 ### Outputs ###
 
@@ -116,9 +136,9 @@ Previous work in our lab (Soto, Isabel et al. “Cardiovascular Exercise Drives 
 Mouse (lookup_tables/cerebellum_subclass_lookup_mouse.csv):
 This table was built by mapping the cells from the Kozareva atlas onto the Allen whole mouse brain taxonomy with the Allen Institute's MapMyCells tool (cell_type_mapper). Each Kozareva label was then assigned the Allen subclass that the majority of its cells mapped to. The mapping tool reported high confidence in all of these cell type equivalences: for 16 of the 18 Kozareva labels, over 96% of cells mapped to the same Allen subclass. The two exceptions were Golgi (86.2%) and OPC (76.2%). The full summary is in lookup_tables/build/kozareva_vs_allen_summary_cerebellum.csv.
 
-Two Allen DCN subclasses (295 CBN Dmbx1 Gaba and 250 CBN Neurod2 Pvalb Glut) were added by hand, both labeled "DCN".
+Two Allen DCN subclasses (295 CBN Dmbx1 Gaba and 250 CBN Neurod2 Pvalb Glut) were added by hand, both labeled "DCN". We were particularly interested in these cell types because prior research has indicated them as potential drivers of SCA pathology.
 
-The mapping can be re-run by calling sbatch cerebellum.sh from lookup_tables/build/. This requires the Kozareva h5ad file in data/kozareva/.
+The mapping can be re-run by calling sbatch cerebellum.sh from lookup_tables/build/. This requires the Kozareva h5ad and metadata.tsv files in data/kozareva/.
 
 Human (lookup_tables/cerebellum_human_cluster_lookup.csv):
 The human atlas only identifies cell types by uninformative cluster names (e.g. "Astro_52"), so the mouse approach could not be reused. Instead, I used the cluster annotation table published by the atlas authors (https://github.com/linnarsson-lab/adult-human-brain/blob/main/tables/cluster_annotation.xlsx) and matched each cluster to a Kozareva label by name to manually build a lookup table.
@@ -127,7 +147,7 @@ There are three differences from the mouse table:
 
     - Purkinje cells are excluded because only 11 Purkinje cells exist in the human cerebellum data, which is too few for a reliable expression estimate.
     - There are no DCN cells in the human data.
-    - COP (Committed Oligodendrocyte Precursor) cells are include, since it is annotated in the human atlas but not in mouse.
+    - COP (Committed Oligodendrocyte Precursor) cells are included, since they are annotated in the human atlas but not in mouse.
 
 The full reasoning, including cell counts for every label, is in lookup_tables/build/human_cell_type_mapping.Rmd.
 
@@ -136,4 +156,4 @@ Although there exists a lookup table for the diencephalon, it is currently a pla
 
 ### AI Disclosure ###
 
-The vast majority of code and documentation in this repo was written by hand. AI was used in a limited capacity for debugging and trivial rewrites, all of which were reviewed manually. AI was used to write unit tests after working out the math by hand. 
+The vast majority of code and documentation in this repo was written by hand. AI was used in a limited capacity for debugging and connecting scripts together, all of which were reviewed manually. AI was used to write all unit tests after working out the math by hand. 
