@@ -1,5 +1,7 @@
 Single cell expression pipeline
+
 Ben Carr, Shorrock Lab
+
 December 2026
 
 ### Background and Overview ###
@@ -153,6 +155,9 @@ The full reasoning, including cell counts for every label, is in lookup_tables/b
 
 Diencephalon (lookup_tables/diencephalon_subclass_lookup_mouse.csv):
 Although there exists a lookup table for the diencephalon, it is currently a placeholder -- every cell type maps to itself. We were unable to annotate the diencephalon regions in a way that matched our dissection and was biologically meaningful. Further work may revisit this topic.
+
+### TODO ###
+Future versions will include support for any arbitrary reference atlas in h5ad format. I also plan to port this to nextflow to allow for better sharability and user-friendliness.
 
 ### AI Disclosure ###
 
